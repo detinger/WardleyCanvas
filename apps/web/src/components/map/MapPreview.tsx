@@ -4,7 +4,7 @@
 import { memo, useId, useMemo } from 'react';
 import { parseOWM } from '@wardley-canvas/core/parser/owm';
 import { type WardleyMap } from '@wardley-canvas/core/domain/types';
-import { LH, LW, toSvgX, toSvgY } from '@/renderer/geometry';
+import { LH, LW, pipelineBox, toSvgX, toSvgY } from '@/renderer/geometry';
 import './map-preview.css';
 
 export interface MapPreviewProps {
@@ -124,9 +124,9 @@ export const MapPreview = memo(function MapPreview({
             key={p.id}
             className="map-preview__pipeline"
             x={toSvgX(p.startEvolution)}
-            y={toSvgY(parent.visibility) - 22 * k}
+            y={pipelineBox(toSvgY(parent.visibility)).top}
             width={toSvgX(p.endEvolution) - toSvgX(p.startEvolution)}
-            height={44 * k}
+            height={pipelineBox(toSvgY(parent.visibility)).height}
             rx={10 * k}
           />
         );

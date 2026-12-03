@@ -1,5 +1,5 @@
-import { Handle, type Node, type NodeProps, Position } from '@xyflow/react';
-import { memo } from 'react';
+import { Handle, type Node, type NodeProps, Position, useStore } from '@xyflow/react';
+import { createContext, memo, useContext, useRef, useState } from 'react';
 import {
   type EvolutionMovement,
   type MapAnnotation,
@@ -7,7 +7,7 @@ import {
   type Pipeline,
   type WardleyMap,
 } from '@wardley-canvas/core/domain/types';
-import { LH, LW, toSvgX, toSvgY } from '@/renderer/geometry';
+import { LH, LW, pipelineBox, toSvgX, toSvgY } from '@/renderer/geometry';
 
 // Element geometry in flow units (the same units as the SVG export: a 1000 × 600 map plane).
 export const ELEMENT_RADIUS = 10;
@@ -21,6 +21,57 @@ export function shapeRadius(el: Pick<MapElement, 'kind'>): number {
 }
 
 // ---------------------------------------------------------------- element node
+
+/** Store a label's new offset from its default position (map-plane units); null resets it. */
+export const LabelMoveContext = createContext<
+  (id: string, offset: { x: number; y: number } | null) => void
+>(() => {});
+
+/**
+ * The element's name. Drag it to reposition it (the element stays put); double-click to put it
+ * back under the element. The offset is in map-plane units, so it holds at every zoom level.
+ */
+function ElementLabel({ el }: { el: MapElement }) {
+  const onLabelMove = useContext(LabelMoveContext);
+  const zoom = useStore((st) => st.transform[2]);
+  const [live, setLive] = useState<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ px: number; py: number; ox: number; oy: number } | null>(null);
+  const offset = live ?? el.labelOffset ?? { x: 0, y: 0 };
+  return (
+    <span
+      className="wc-element__label nodrag nopan"
+      style={{ transform: `translate(calc(-50% + ${offset.x}px), ${offset.y}px)` }}
+      title="Drag to move the label; double-click to reset"
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.stopPropagation();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { px: e.clientX, py: e.clientY, ox: offset.x, oy: offset.y };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d) return;
+        setLive({ x: d.ox + (e.clientX - d.px) / zoom, y: d.oy + (e.clientY - d.py) / zoom });
+      }}
+      onPointerUp={() => {
+        const moved = live;
+        drag.current = null;
+        setLive(null);
+        if (moved) onLabelMove(el.id, { x: Math.round(moved.x), y: Math.round(moved.y) });
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        setLive(null);
+      }}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        if (el.labelOffset) onLabelMove(el.id, null);
+      }}
+    >
+      {el.name}
+    </span>
+  );
+}
 
 export interface ElementNodeData extends Record<string, unknown> {
   element: MapElement;
@@ -85,7 +136,7 @@ export const ElementNode = memo(function ElementNode({
           <circle className="wc-element__shape" cx={c} cy={c} r={ELEMENT_RADIUS} />
         )}
       </svg>
-      <span className="wc-element__label">{el.name}</span>
+      <ElementLabel el={el} />
       {/* Drag from the dot to another element to add a dependency; a connection can end
           anywhere on the target (the invisible full-size target handle). */}
       <Handle
@@ -210,15 +261,15 @@ export const FrameNode = memo(function FrameNode({ data }: NodeProps<FrameFlowNo
       {pipelines.map((p) => {
         const parent = byId.get(p.parentElementId);
         if (!parent) return null;
-        const cy = toSvgY(parent.visibility);
+        const box = pipelineBox(toSvgY(parent.visibility));
         return (
           <rect
             key={p.id}
             className="wc-pipeline"
             x={toSvgX(p.startEvolution)}
-            y={cy - 14}
+            y={box.top}
             width={toSvgX(p.endEvolution) - toSvgX(p.startEvolution)}
-            height={28}
+            height={box.height}
             rx={6}
           />
         );

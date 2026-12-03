@@ -31,3 +31,14 @@ export function trimLineEnd(x1: number, y1: number, x2: number, y2: number, inse
   const t = (len - inset) / len;
   return { x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t };
 }
+
+/**
+ * A pipeline is drawn as a box just below its parent component, spanning its evolution range;
+ * member components sit on the box's centre line (`laneY`). Map-plane units.
+ */
+export const PIPELINE_GAP = 18;
+export const PIPELINE_HEIGHT = 40;
+export function pipelineBox(parentY: number): { top: number; height: number; laneY: number } {
+  const top = parentY + PIPELINE_GAP;
+  return { top, height: PIPELINE_HEIGHT, laneY: top + PIPELINE_HEIGHT / 2 };
+}

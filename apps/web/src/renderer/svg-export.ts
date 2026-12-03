@@ -4,7 +4,7 @@
 // All user text is XML-escaped; nothing imported is ever emitted as markup.
 
 import { type WardleyMap, type MapElement } from '@wardley-canvas/core/domain/types';
-import { LW, LH, toSvgX, toSvgY, trimLineEnd } from './geometry';
+import { LW, LH, pipelineBox, toSvgX, toSvgY, trimLineEnd } from './geometry';
 
 export type ExportTheme = 'light' | 'dark';
 
@@ -54,8 +54,9 @@ const PALETTES: Record<ExportTheme, Record<string, string>> = {
   },
 };
 
-const ELEMENT_RADIUS = 8;
-const ANCHOR_HALF = 10;
+// Same sizes as the editor canvas (features/editor/canvas)
+const ELEMENT_RADIUS = 10;
+const ANCHOR_HALF = 12;
 const MARGIN = { top: 40, right: 40, bottom: 50, left: 70 };
 const TITLE_HEIGHT = 36;
 
@@ -125,38 +126,38 @@ export function renderMapSVG(map: WardleyMap, options: SvgExportOptions = {}): s
       `<line x1="${n(b * LW)}" y1="0" x2="${n(b * LW)}" y2="${LH}" stroke="${c.border}" stroke-width="1" stroke-dasharray="4 4"/>`,
     );
   }
-  out.push(`<line x1="0" y1="0" x2="0" y2="${LH}" stroke="${c.borderStrong}" stroke-width="1.5"/>`);
+  out.push(`<line x1="0" y1="0" x2="0" y2="${LH}" stroke="${c.borderStrong}" stroke-width="2"/>`);
   out.push(
-    `<line x1="0" y1="${LH}" x2="${LW}" y2="${LH}" stroke="${c.borderStrong}" stroke-width="1.5"/>`,
+    `<line x1="0" y1="${LH}" x2="${LW}" y2="${LH}" stroke="${c.borderStrong}" stroke-width="2"/>`,
   );
   out.push(
-    `<text x="-14" y="12" font-size="11" fill="${c.subtle}" text-anchor="end">Visible</text>`,
+    `<text x="-14" y="12" font-size="13" fill="${c.subtle}" text-anchor="end">Visible</text>`,
   );
   out.push(
-    `<text x="-14" y="${LH - 4}" font-size="11" fill="${c.subtle}" text-anchor="end">Invisible</text>`,
+    `<text x="-14" y="${LH - 4}" font-size="13" fill="${c.subtle}" text-anchor="end">Invisible</text>`,
   );
   out.push(
-    `<text transform="rotate(-90) translate(${-LH / 2} -50)" font-size="11" fill="${c.subtle}" text-anchor="middle">Value Chain</text>`,
+    `<text transform="rotate(-90) translate(${-LH / 2} -50)" font-size="13" fill="${c.subtle}" text-anchor="middle">Value Chain</text>`,
   );
   map.evolutionLabels.forEach((label, i) => {
     const prev = i === 0 ? 0 : (map.stageBoundaries[i - 1] ?? 0);
     const next = map.stageBoundaries[i] ?? 1;
     out.push(
-      `<text x="${n(((prev + next) / 2) * LW)}" y="${LH + 22}" font-size="11" fill="${c.subtle}" text-anchor="middle">${escapeXml(label)}</text>`,
+      `<text x="${n(((prev + next) / 2) * LW)}" y="${LH + 22}" font-size="13" fill="${c.subtle}" text-anchor="middle">${escapeXml(label)}</text>`,
     );
   });
   out.push(
-    `<text x="${LW}" y="${LH + 40}" font-size="11" fill="${c.subtle}" text-anchor="end">Evolution →</text>`,
+    `<text x="${LW}" y="${LH + 40}" font-size="13" fill="${c.subtle}" text-anchor="end">Evolution →</text>`,
   );
 
   // Pipelines
   for (const pip of map.pipelines) {
     const parent = byId.get(pip.parentElementId);
     if (!parent) continue;
-    const y = toSvgY(parent.visibility);
+    const box = pipelineBox(toSvgY(parent.visibility));
     out.push(
-      `<rect x="${n(toSvgX(pip.startEvolution))}" y="${n(y - 14)}" width="${n(toSvgX(pip.endEvolution) - toSvgX(pip.startEvolution))}" height="28" rx="6" ` +
-        `fill="${c.primarySoft}" stroke="${c.primary}" stroke-width="1" stroke-dasharray="4 2" opacity="0.6"/>`,
+      `<rect x="${n(toSvgX(pip.startEvolution))}" y="${n(box.top)}" width="${n(toSvgX(pip.endEvolution) - toSvgX(pip.startEvolution))}" height="${box.height}" rx="6" ` +
+        `fill="${c.primarySoft}" stroke="${c.primary}" stroke-width="1.5" stroke-dasharray="4 2" opacity="0.6"/>`,
     );
   }
 
@@ -169,11 +170,11 @@ export function renderMapSVG(map: WardleyMap, options: SvgExportOptions = {}): s
     const x2 = toSvgX(ev.targetEvolution);
     if (Math.abs(x2 - x1) < 2) continue;
     out.push(
-      `<line x1="${n(x1)}" y1="${n(y)}" x2="${n(x2)}" y2="${n(y)}" stroke="${c.accent}" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#evolve-arrow)"/>`,
+      `<line x1="${n(x1)}" y1="${n(y)}" x2="${n(x2)}" y2="${n(y)}" stroke="${c.accent}" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#evolve-arrow)"/>`,
     );
     if (ev.targetName) {
       out.push(
-        `<text x="${n((x1 + x2) / 2)}" y="${n(y - 8)}" font-size="10" fill="${c.accent}" text-anchor="middle">${escapeXml(ev.targetName)}</text>`,
+        `<text x="${n((x1 + x2) / 2)}" y="${n(y - 8)}" font-size="12" fill="${c.accent}" text-anchor="middle">${escapeXml(ev.targetName)}</text>`,
       );
     }
   }
@@ -195,13 +196,13 @@ export function renderMapSVG(map: WardleyMap, options: SvgExportOptions = {}): s
     );
     out.push(
       `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(end.x)}" y2="${n(end.y)}" ` +
-        `stroke="${c.subtle}" stroke-width="1.5"${dash} marker-end="url(#dep-arrow)"/>`,
+        `stroke="${c.subtle}" stroke-width="2"${dash} marker-end="url(#dep-arrow)"/>`,
     );
     if (dep.label) {
       const mx = (toSvgX(from.evolution) + toSvgX(to.evolution)) / 2;
       const my = (toSvgY(from.visibility) + toSvgY(to.visibility)) / 2;
       out.push(
-        `<text x="${n(mx + 4)}" y="${n(my - 4)}" font-size="10" fill="${c.muted}">${escapeXml(dep.label)}</text>`,
+        `<text x="${n(mx + 4)}" y="${n(my - 4)}" font-size="12" fill="${c.muted}">${escapeXml(dep.label)}</text>`,
       );
     }
   }
@@ -216,17 +217,17 @@ export function renderMapSVG(map: WardleyMap, options: SvgExportOptions = {}): s
     const x = toSvgX(ann.x);
     const y = toSvgY(ann.y);
     if (typeof ann.number === 'number') {
-      out.push(`<circle cx="${n(x)}" cy="${n(y)}" r="9" fill="${c.info}"/>`);
+      out.push(`<circle cx="${n(x)}" cy="${n(y)}" r="11" fill="${c.info}"/>`);
       out.push(
-        `<text x="${n(x)}" y="${n(y + 3.5)}" font-size="10" font-weight="600" fill="#ffffff" text-anchor="middle">${ann.number}</text>`,
+        `<text x="${n(x)}" y="${n(y + 4)}" font-size="12" font-weight="600" fill="#ffffff" text-anchor="middle">${ann.number}</text>`,
       );
     } else {
       out.push(
-        `<circle cx="${n(x)}" cy="${n(y - 20)}" r="6" fill="${c.elevated}" stroke="${c.subtle}" stroke-width="1.5"/>`,
+        `<circle cx="${n(x)}" cy="${n(y - 20)}" r="6" fill="${c.elevated}" stroke="${c.subtle}" stroke-width="2"/>`,
       );
     }
     out.push(
-      `<text x="${n(x + 12)}" y="${n(y - 10)}" font-size="11" fill="${c.muted}">${escapeXml(ann.text)}</text>`,
+      `<text x="${n(x + 12)}" y="${n(y - 10)}" font-size="13" fill="${c.muted}">${escapeXml(ann.text)}</text>`,
     );
   }
 
@@ -241,26 +242,26 @@ function renderElement(el: MapElement, c: Record<string, string>): string {
   const parts: string[] = [];
   if (el.inertia) {
     parts.push(
-      `<circle cx="${n(x)}" cy="${n(y)}" r="${ELEMENT_RADIUS + 4}" fill="none" stroke="${c.warning}" stroke-width="1.5" stroke-dasharray="3 2"/>`,
+      `<circle cx="${n(x)}" cy="${n(y)}" r="${ELEMENT_RADIUS + 4}" fill="none" stroke="${c.warning}" stroke-width="2" stroke-dasharray="3 2"/>`,
     );
   }
   if (el.kind === 'anchor') {
     const h = ANCHOR_HALF;
     parts.push(
-      `<polygon points="${n(x)},${n(y - h)} ${n(x + h)},${n(y)} ${n(x)},${n(y + h)} ${n(x - h)},${n(y)}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.5"/>`,
+      `<polygon points="${n(x)},${n(y - h)} ${n(x + h)},${n(y)} ${n(x)},${n(y + h)} ${n(x - h)},${n(y)}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2"/>`,
     );
   } else if (el.kind === 'submap') {
     parts.push(
-      `<rect x="${n(x - ELEMENT_RADIUS)}" y="${n(y - ELEMENT_RADIUS)}" width="${ELEMENT_RADIUS * 2}" height="${ELEMENT_RADIUS * 2}" rx="3" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.5"/>`,
+      `<rect x="${n(x - ELEMENT_RADIUS)}" y="${n(y - ELEMENT_RADIUS)}" width="${ELEMENT_RADIUS * 2}" height="${ELEMENT_RADIUS * 2}" rx="3" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2"/>`,
     );
   } else {
     parts.push(
-      `<circle cx="${n(x)}" cy="${n(y)}" r="${ELEMENT_RADIUS}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.5"/>`,
+      `<circle cx="${n(x)}" cy="${n(y)}" r="${ELEMENT_RADIUS}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2"/>`,
     );
   }
-  const labelY = y + (el.kind === 'anchor' ? ANCHOR_HALF : ELEMENT_RADIUS) + 16;
+  const labelY = y + (el.kind === 'anchor' ? ANCHOR_HALF : ELEMENT_RADIUS) + 18;
   parts.push(
-    `<text x="${n(x)}" y="${n(labelY)}" font-size="12" fill="${c.label}" text-anchor="middle">${escapeXml(el.name)}</text>`,
+    `<text x="${n(x + (el.labelOffset?.x ?? 0))}" y="${n(labelY + (el.labelOffset?.y ?? 0))}" font-size="14" fill="${c.label}" text-anchor="middle">${escapeXml(el.name)}</text>`,
   );
   return `<g>${parts.join('')}</g>`;
 }

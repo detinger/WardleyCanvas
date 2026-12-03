@@ -139,8 +139,12 @@
   line-height: 1.2;
   color: var(--wardley-label);
   white-space: nowrap;
-  pointer-events: none;
+  cursor: grab;
   user-select: none;
+  touch-action: none;
+}
+.wc-element__label:active {
+  cursor: grabbing;
 }
 
 /* Source handle: a small dot under the element, shown on hover or selection. */

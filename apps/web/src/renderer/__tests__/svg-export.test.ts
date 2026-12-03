@@ -54,7 +54,7 @@ describe('renderMapSVG', () => {
     m.dependencies = [];
     m.pipelines = [];
     // translate(70, 40+36): x = 0.25*1000, y = (1-0.5)*600
-    expect(renderMapSVG(m)).toContain('<circle cx="250" cy="300" r="8"');
+    expect(renderMapSVG(m)).toContain('<circle cx="250" cy="300" r="10"');
   });
 
   it('reports a fixed export size', () => {

@@ -175,6 +175,18 @@ function EditorWorkspace({ initialMap, practice }: EditorLayoutProps) {
     },
     [editor],
   );
+  const handleLinkToNew = React.useCallback(
+    (fromId: Id, evolution: Normalized, visibility: Normalized) => {
+      const el = editor.addElement(
+        'component',
+        `Component ${map.elements.length + 1}`,
+        evolution,
+        visibility,
+      );
+      editor.createDependency(fromId, el.id);
+    },
+    [editor, map.elements.length],
+  );
 
   // Live drag preview (no undo step) and one undo step on drop, for every dragged element
   const handlePreviewMoves = React.useCallback(
@@ -413,6 +425,10 @@ function EditorWorkspace({ initialMap, practice }: EditorLayoutProps) {
                 onCommitMoves={handleCommitMoves}
                 onMoveNote={handleMoveNote}
                 onLinkCreate={handleLinkCreate}
+                onLinkToNew={handleLinkToNew}
+                onLabelMove={(id, offset) =>
+                  editor.updateElement(id, { labelOffset: offset ?? undefined })
+                }
                 onPaletteDrop={handlePaletteDrop}
                 onFitRequested={(fn) => {
                   fitRef.current = fn;

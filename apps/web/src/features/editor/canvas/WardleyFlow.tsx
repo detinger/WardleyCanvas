@@ -1,8 +1,10 @@
 import {
+  ConnectionLineType,
   ConnectionMode,
   type EdgeChange,
   type NodeChange,
   type OnConnect,
+  type OnConnectEnd,
   type OnNodeDrag,
   ReactFlow,
   useReactFlow,
@@ -20,6 +22,7 @@ import {
   type ElementFlowNode,
   FRAME_PAD,
   type FrameFlowNode,
+  LabelMoveContext,
   type NoteFlowNode,
   nodeTypes,
   shapeRadius,
@@ -51,6 +54,10 @@ export interface WardleyFlowProps {
   onCommitMoves: (positions: Positions) => void;
   onMoveNote: (id: Id, x: Normalized, y: Normalized) => void;
   onLinkCreate: (fromId: Id, toId: Id) => void;
+  /** A dependency drag dropped on empty canvas: create a component there that `fromId` depends on */
+  onLinkToNew: (fromId: Id, evolution: Normalized, visibility: Normalized) => void;
+  /** A label was dragged to a new offset from its default position (null: reset) */
+  onLabelMove: (id: Id, offset: { x: number; y: number } | null) => void;
   onPaletteDrop: (kind: PaletteKind, evolution: Normalized, visibility: Normalized) => void;
   onFitRequested?: (fn: () => void) => void;
   onZoomInRequested?: (fn: () => void) => void;
@@ -85,6 +92,8 @@ export function WardleyFlow({
   onCommitMoves,
   onMoveNote,
   onLinkCreate,
+  onLinkToNew,
+  onLabelMove,
   onPaletteDrop,
   onFitRequested,
   onZoomInRequested,
@@ -280,6 +289,25 @@ export function WardleyFlow({
     [onLinkCreate],
   );
 
+  // Dropping a dependency drag on empty canvas creates the component it points to
+  const onConnectEnd: OnConnectEnd = useCallback(
+    (event, state) => {
+      if (state.isValid || state.toNode || state.fromNode?.type !== 'element') return;
+      const point = 'changedTouches' in event ? event.changedTouches[0] : event;
+      if (!point) return;
+      const drop = rf.screenToFlowPosition({ x: point.clientX, y: point.clientY });
+      const from = state.fromNode.internals.positionAbsolute;
+      // A click on the dot, or a tiny drag, is not a request for a new component
+      const fromCentre = {
+        x: from.x + (state.fromNode.measured.width ?? 0) / 2,
+        y: from.y + (state.fromNode.measured.height ?? 0) / 2,
+      };
+      if (Math.hypot(drop.x - fromCentre.x, drop.y - fromCentre.y) < 30) return;
+      onLinkToNew(state.fromNode.id, fromSvgX(drop.x), fromSvgY(drop.y));
+    },
+    [rf, onLinkToNew],
+  );
+
   // ---------------------------------------------------------------- viewport
 
   const duration = (): number => (prefersReducedMotion() ? 0 : 200);
@@ -328,74 +356,78 @@ export function WardleyFlow({
       aria-roledescription="map canvas"
     >
       <DependencyMarkers />
-      <ReactFlow<FlowNode, DependencyFlowEdge>
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        nodeOrigin={[0.5, 0.5]}
-        onNodesChange={onNodesChange}
-        onEdgesChange={applySelection}
-        onNodeDragStop={onNodeDragStop}
-        onNodeClick={(_e, node) => {
-          if (linking && node.type === 'element') onLinkClick(node.id);
-        }}
-        onPaneClick={(e) => {
-          if (!placing && activeTool !== 'select') return;
-          const { ev, vis } = toMap(e.clientX, e.clientY);
-          onCanvasClick(ev, vis);
-        }}
-        onConnect={onConnect}
-        // A user gesture (wheel, drag, pinch) has an event; programmatic fit/zoom does not.
-        onMoveStart={(e) => {
-          if (e) userMoved.current = true;
-        }}
-        onDragOver={(e) => {
-          if (!e.dataTransfer.types.includes(PALETTE_MIME)) return;
-          e.preventDefault();
-          e.dataTransfer.dropEffect = 'copy';
-        }}
-        onDrop={(e) => {
-          const kind = e.dataTransfer.getData(PALETTE_MIME);
-          if (!isPaletteKind(kind)) return;
-          e.preventDefault();
-          const { ev, vis } = toMap(e.clientX, e.clientY);
-          onPaletteDrop(kind, ev, vis);
-        }}
-        connectionMode={ConnectionMode.Loose}
-        connectionRadius={28}
-        nodesConnectable={activeTool === 'select' || linking}
-        nodesDraggable={activeTool === 'select'}
-        elementsSelectable={!placing}
-        panOnDrag={activeTool === 'pan' ? true : [1, 2]}
-        selectionOnDrag={activeTool === 'select'}
-        selectionKeyCode="Shift"
-        multiSelectionKeyCode={['Meta', 'Control', 'Shift']}
-        panOnScroll
-        zoomOnPinch
-        zoomOnDoubleClick={false}
-        deleteKeyCode={null}
-        // Arrow keys nudge in map units through the editor hook, not in pixels.
-        disableKeyboardA11y
-        nodesFocusable
-        edgesFocusable
-        minZoom={0.2}
-        maxZoom={4}
-        fitView
-        fitViewOptions={FIT_OPTIONS}
-        proOptions={{ hideAttribution: true }}
-        aria-label="Map diagram: drag elements to move them, drag the dot under an element to add a dependency"
-        // Enter/Space on a focused element acts like a click (keyboard parity with the old canvas).
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter' && e.key !== ' ') return;
-          const nodeEl = (e.target as HTMLElement).closest?.('.react-flow__node-element');
-          const id = nodeEl?.getAttribute('data-id');
-          if (!id) return;
-          e.preventDefault();
-          if (linking) onLinkClick(id);
-          else onSelect([id]);
-        }}
-      />
+      <LabelMoveContext.Provider value={onLabelMove}>
+        <ReactFlow<FlowNode, DependencyFlowEdge>
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          nodeOrigin={[0.5, 0.5]}
+          onNodesChange={onNodesChange}
+          onEdgesChange={applySelection}
+          onNodeDragStop={onNodeDragStop}
+          onNodeClick={(_e, node) => {
+            if (linking && node.type === 'element') onLinkClick(node.id);
+          }}
+          onPaneClick={(e) => {
+            if (!placing && activeTool !== 'select') return;
+            const { ev, vis } = toMap(e.clientX, e.clientY);
+            onCanvasClick(ev, vis);
+          }}
+          onConnect={onConnect}
+          onConnectEnd={onConnectEnd}
+          connectionLineType={ConnectionLineType.Straight}
+          // A user gesture (wheel, drag, pinch) has an event; programmatic fit/zoom does not.
+          onMoveStart={(e) => {
+            if (e) userMoved.current = true;
+          }}
+          onDragOver={(e) => {
+            if (!e.dataTransfer.types.includes(PALETTE_MIME)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+          }}
+          onDrop={(e) => {
+            const kind = e.dataTransfer.getData(PALETTE_MIME);
+            if (!isPaletteKind(kind)) return;
+            e.preventDefault();
+            const { ev, vis } = toMap(e.clientX, e.clientY);
+            onPaletteDrop(kind, ev, vis);
+          }}
+          connectionMode={ConnectionMode.Loose}
+          connectionRadius={28}
+          nodesConnectable={activeTool === 'select' || linking}
+          nodesDraggable={activeTool === 'select'}
+          elementsSelectable={!placing}
+          panOnDrag={activeTool === 'pan' ? true : [1, 2]}
+          selectionOnDrag={activeTool === 'select'}
+          selectionKeyCode="Shift"
+          multiSelectionKeyCode={['Meta', 'Control', 'Shift']}
+          panOnScroll
+          zoomOnPinch
+          zoomOnDoubleClick={false}
+          deleteKeyCode={null}
+          // Arrow keys nudge in map units through the editor hook, not in pixels.
+          disableKeyboardA11y
+          nodesFocusable
+          edgesFocusable
+          minZoom={0.2}
+          maxZoom={4}
+          fitView
+          fitViewOptions={FIT_OPTIONS}
+          proOptions={{ hideAttribution: true }}
+          aria-label="Map diagram: drag elements to move them, drag the dot under an element to add a dependency"
+          // Enter/Space on a focused element acts like a click (keyboard parity with the old canvas).
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const nodeEl = (e.target as HTMLElement).closest?.('.react-flow__node-element');
+            const id = nodeEl?.getAttribute('data-id');
+            if (!id) return;
+            e.preventDefault();
+            if (linking) onLinkClick(id);
+            else onSelect([id]);
+          }}
+        />
+      </LabelMoveContext.Provider>
     </div>
   );
 }

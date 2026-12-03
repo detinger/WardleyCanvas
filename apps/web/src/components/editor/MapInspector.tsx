@@ -2,6 +2,7 @@
 // Shows map-level or element-level details depending on selection.
 
 import * as React from 'react';
+import { fromSvgY, pipelineBox, toSvgY } from '@/renderer/geometry';
 import {
   AlertTriangle,
   AlertCircle,
@@ -1160,13 +1161,36 @@ function PipelineSection({
               <input
                 type="checkbox"
                 checked={pipeline.memberElementIds.includes(el.id)}
-                onChange={(e) =>
-                  update({
-                    memberElementIds: e.target.checked
-                      ? [...pipeline.memberElementIds, el.id]
-                      : pipeline.memberElementIds.filter((x) => x !== el.id),
-                  })
-                }
+                onChange={(e) => {
+                  if (!e.target.checked) {
+                    // Leaving a pipeline keeps the component where it is
+                    update({
+                      memberElementIds: pipeline.memberElementIds.filter((x) => x !== el.id),
+                    });
+                    return;
+                  }
+                  // Joining moves the component into the pipeline box, within its evolution range
+                  const lane = pipelineBox(toSvgY(element.visibility)).laneY;
+                  editor.patchMap({
+                    pipelines: map.pipelines.map((p) =>
+                      p.id === pipeline.id
+                        ? { ...p, memberElementIds: [...p.memberElementIds, el.id] }
+                        : p,
+                    ),
+                    elements: map.elements.map((x) =>
+                      x.id === el.id
+                        ? {
+                            ...x,
+                            visibility: fromSvgY(lane),
+                            evolution: Math.min(
+                              pipeline.endEvolution,
+                              Math.max(pipeline.startEvolution, x.evolution),
+                            ),
+                          }
+                        : x,
+                    ),
+                  });
+                }}
               />
               {el.name}
             </label>

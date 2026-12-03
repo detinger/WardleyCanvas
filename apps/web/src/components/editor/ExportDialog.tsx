@@ -26,7 +26,6 @@ export default function ExportDialog({ map, onClose }: ExportDialogProps) {
   const [theme, setTheme] = React.useState<ExportTheme>('light');
   const [background, setBackground] = React.useState(true);
   const [pngScale, setPngScale] = React.useState(2);
-  const [pdfDetails, setPdfDetails] = React.useState(true);
   const owmLoss = React.useMemo(() => owmLossReport(map), [map]);
 
   const exportJSON = React.useCallback(() => {
@@ -105,12 +104,12 @@ export default function ExportDialog({ map, onClose }: ExportDialogProps) {
   const exportPDF = React.useCallback(async () => {
     setExporting('pdf');
     try {
-      const pdf = await renderMapPdf(map, { theme, includeDetails: pdfDetails });
+      const pdf = await renderMapPdf(map, { theme });
       downloadBlob(pdf, `${slug(map.title)}.pdf`);
     } finally {
       setExporting(null);
     }
-  }, [map, theme, pdfDetails]);
+  }, [map, theme]);
 
   const { width, height } = exportSize();
 
@@ -247,14 +246,6 @@ export default function ExportDialog({ map, onClose }: ExportDialogProps) {
                 </option>
               </select>
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <input
-                type="checkbox"
-                checked={pdfDetails}
-                onChange={(e) => setPdfDetails(e.target.checked)}
-              />
-              PDF details and analysis
-            </label>
           </fieldset>
 
           <ExportOption
@@ -276,7 +267,7 @@ export default function ExportDialog({ map, onClose }: ExportDialogProps) {
           <ExportOption
             icon={<FileText size={20} />}
             title="PDF"
-            description="Printable map with legend, context, analysis, assumptions and attribution"
+            description="The map on a single page, ready to print or share"
             ext=".pdf"
             busy={exporting === 'pdf'}
             onClick={() => void exportPDF()}
@@ -309,8 +300,8 @@ export default function ExportDialog({ map, onClose }: ExportDialogProps) {
           }}
         >
           Files are generated in your browser; nothing is uploaded. Exports are identical for an
-          unchanged map except generated timestamps in PDF and analysis JSON. Images and PDF show
-          the whole map without selection highlights.
+          unchanged map except generated timestamps in analysis JSON. Images and PDF show the whole
+          map without selection highlights.
         </div>
       </div>
     </DialogOverlay>

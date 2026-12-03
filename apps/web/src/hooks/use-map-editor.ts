@@ -84,7 +84,12 @@ type Action =
       changes: Partial<
         Pick<
           WardleyMap,
-          'evolutions' | 'pipelines' | 'annotations' | 'evolutionLabels' | 'stageBoundaries'
+          | 'elements'
+          | 'evolutions'
+          | 'pipelines'
+          | 'annotations'
+          | 'evolutionLabels'
+          | 'stageBoundaries'
         >
       >;
     }
@@ -530,7 +535,12 @@ export function useMapEditor(
       changes: Partial<
         Pick<
           WardleyMap,
-          'evolutions' | 'pipelines' | 'annotations' | 'evolutionLabels' | 'stageBoundaries'
+          | 'elements'
+          | 'evolutions'
+          | 'pipelines'
+          | 'annotations'
+          | 'evolutionLabels'
+          | 'stageBoundaries'
         >
       >,
     ) => {
