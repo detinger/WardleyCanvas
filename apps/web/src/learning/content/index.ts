@@ -1,4 +1,4 @@
-// LRN-01: Content registry — single source of all learning modules.
+// Content registry — single source of all learning modules.
 // Import here; every other part of the app uses this registry.
 
 import { type LearningModule } from '../types';

@@ -1,6 +1,15 @@
 // /reference — Wardley concepts, notation and the climate, doctrine and
-// gameplay catalogs (Section 3.2), with attribution (Section 7.4).
+// gameplay catalogs, with attribution.
 
+import {
+  BookMarked,
+  CloudSun,
+  Compass,
+  Map as MapIcon,
+  Shapes,
+  Swords,
+  TrendingUp,
+} from 'lucide-react';
 import PageLayout from '@/components/shell/PageLayout';
 import { CLIMATE_CATALOG, CLIMATE_CATEGORIES } from '@wardley-canvas/core/analysis/climate-catalog';
 import { DOCTRINE_CATALOG, DOCTRINE_PHASES } from '@wardley-canvas/core/analysis/doctrine-catalog';
@@ -18,6 +27,7 @@ import {
   NOTATION_SKETCHES,
   STAGE_SKETCH,
 } from '@/features/reference/illustrations';
+import { ReferenceNav, type ReferenceSection } from '@/features/reference/ReferenceNav';
 import '@/features/reference/reference.css';
 
 const NOTATION: [string, string, string][] = [
@@ -97,14 +107,14 @@ const ANATOMY_LEGEND: [string, string][] = [
   ['Dashed ring:', 'inertia — resistance to that movement.'],
 ];
 
-const INDEX = [
-  { id: 'anatomy', label: 'Anatomy of a map' },
-  { id: 'notation', label: 'Notation' },
-  { id: 'evolution', label: 'Evolution stages' },
-  { id: 'climate', label: `Climatic patterns (${CLIMATE_CATALOG.length})` },
-  { id: 'doctrine', label: `Doctrine (${DOCTRINE_CATALOG.length})` },
-  { id: 'gameplay', label: `Gameplay (${GAMEPLAY_CATALOG.length})` },
-  { id: 'attribution', label: 'Sources and licence' },
+const SECTIONS: ReferenceSection[] = [
+  { id: 'anatomy', label: 'Anatomy of a map', icon: MapIcon },
+  { id: 'notation', label: 'Notation', icon: Shapes },
+  { id: 'evolution', label: 'Evolution stages', icon: TrendingUp },
+  { id: 'climate', label: 'Climatic patterns', icon: CloudSun, count: CLIMATE_CATALOG.length },
+  { id: 'doctrine', label: 'Doctrine', icon: Compass, count: DOCTRINE_CATALOG.length },
+  { id: 'gameplay', label: 'Gameplay', icon: Swords, count: GAMEPLAY_CATALOG.length },
+  { id: 'attribution', label: 'Sources and licence', icon: BookMarked },
 ];
 
 export default function ReferencePage() {
@@ -115,15 +125,7 @@ export default function ReferencePage() {
       intro="Every idea with a small example map. Open a card for the detail."
     >
       <div className="reference">
-        <nav aria-label="Reference contents" className="reference__index">
-          <ul>
-            {INDEX.map((i) => (
-              <li key={i.id}>
-                <a href={`#${i.id}`}>{i.label}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <ReferenceNav sections={SECTIONS} />
         <article className="reference__article">
           <section id="anatomy" aria-labelledby="anatomy-h">
             <h2 id="anatomy-h">Anatomy of a map</h2>

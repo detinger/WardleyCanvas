@@ -1,4 +1,4 @@
-// IO-04: Export dialog — native JSON, OWM, SVG, PNG, PDF and analysis downloads.
+// Export dialog — native JSON, OWM, SVG, PNG, PDF and analysis downloads.
 // SVG/PNG are rendered from the map data (renderer/svg-export), not copied from
 // the screen, so they are deterministic and independent of zoom and selection.
 

@@ -12,26 +12,26 @@ OnlineWardleyMaps documentation (<https://docs.onlinewardleymaps.com/docs/dsl-re
 
 ## Fonts
 
-| Font | Copyright/source | Licence |
-| --- | --- | --- |
-| Inter | Rasmus Andersson and Inter contributors — <https://github.com/rsms/inter> | SIL Open Font License 1.1 |
+| Font           | Copyright/source                                                                  | Licence                   |
+| -------------- | --------------------------------------------------------------------------------- | ------------------------- |
+| Inter          | Rasmus Andersson and Inter contributors — <https://github.com/rsms/inter>         | SIL Open Font License 1.1 |
 | JetBrains Mono | The JetBrains Mono Project Authors — <https://github.com/JetBrains/JetBrainsMono> | SIL Open Font License 1.1 |
 
-The application currently requests these fonts from Google Fonts at runtime and falls back to system fonts if they are unavailable. A deployment with a strict no-third-party-request policy should self-host the font files and retain their OFL notices.
+The fonts are bundled with the application through the `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono` packages; the app makes no requests to a font service.
 
 ## Direct runtime dependencies
 
-| Packages | Declared licence |
-| --- | --- |
-| `@radix-ui/react-toast`, `next`, `react`, `react-dom` | MIT |
-| `lucide-react` | ISC |
+| Packages                                                                           | Declared licence |
+| ---------------------------------------------------------------------------------- | ---------------- |
+| `@radix-ui/react-toast`, `@xyflow/react`, `react`, `react-dom`, `react-router-dom` | MIT              |
+| `lucide-react`                                                                     | ISC              |
+| `@fontsource-variable/inter`, `@fontsource-variable/jetbrains-mono`                | OFL-1.1          |
 
 ## Direct development dependencies
 
-| Packages | Declared licence |
-| --- | --- |
-| `@axe-core/playwright` | MPL-2.0 |
-| `@playwright/test`, `typescript` | Apache-2.0 |
-| `@types/node`, `@types/react`, `@types/react-dom`, `vitest` | MIT |
+| Packages                                                                                                                                                                                                                                                                                                       | Declared licence |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `typescript`                                                                                                                                                                                                                                                                                                   | Apache-2.0       |
+| `vite`, `@vitejs/plugin-react`, `vitest`, `jsdom`, `@testing-library/dom`, `@testing-library/jest-dom`, `@testing-library/react`, `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-jsx-a11y`, `eslint-plugin-react-hooks`, `globals`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom` | MIT              |
 
 SPDX licence texts are available at <https://spdx.org/licenses/>. Redistribution must retain the copyright and licence notices supplied by each upstream package and font.

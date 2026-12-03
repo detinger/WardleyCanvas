@@ -1,4 +1,4 @@
-// LRN-01: Learning system types.
+// Learning system types.
 // Content is versioned; every concept has a stable ID so progress survives copy edits.
 // Validators test observable structure, never prescribe a single "correct" map.
 
@@ -25,7 +25,7 @@ interface AnnotatedExample {
 }
 
 // ---------------------------------------------------------------------------
-// Challenge schema (Section 9.2)
+// Challenge schema
 // ---------------------------------------------------------------------------
 
 export type ValidatorKind =
@@ -55,7 +55,7 @@ export interface ChallengeValidator {
   description: string;
   /** Why this criterion matters */
   rationale: string;
-  /** One possible next move when the check fails (Section 9.3) */
+  /** One possible next move when the check fails */
   nextStep?: string;
   /** Custom predicate for 'custom' kind */
   predicate?: (map: WardleyMap) => boolean;
@@ -102,7 +102,7 @@ export interface ChallengeDefinition {
 }
 
 // ---------------------------------------------------------------------------
-// Content governance (Section 9.4)
+// Content governance
 // ---------------------------------------------------------------------------
 
 interface ContentSource {

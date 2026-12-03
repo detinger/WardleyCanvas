@@ -1,4 +1,4 @@
-// VAL-01: Structural validation rules over the canonical WardleyMap model.
+// Structural validation rules over the canonical WardleyMap model.
 // Pure functions — no side effects, no rendering, no storage.
 // Rules return stable IDs so the UI can navigate to affected elements.
 
@@ -256,7 +256,7 @@ function checkRecommendations(map: WardleyMap): ValidationFinding[] {
 }
 
 // ---------------------------------------------------------------------------
-// VAL-02: Modeling guidance — advisory rules that never block operations.
+// Modeling guidance — advisory rules that never block operations.
 // These surface coaching prompts; suppression is supported.
 // ---------------------------------------------------------------------------
 

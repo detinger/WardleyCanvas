@@ -3,10 +3,9 @@
 
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createMap, loadAllMaps, useMigrationEffect } from '@/hooks/use-persistence';
+import { createMap, loadAllMaps } from '@/hooks/use-persistence';
 
 export default function OpenEditorPage() {
-  useMigrationEffect();
   const navigate = useNavigate();
   React.useEffect(() => {
     const target = loadAllMaps()[0] ?? createMap('Untitled Map');

@@ -1,4 +1,4 @@
-// Section 4.8: modal dialog shell — traps focus, closes on Escape,
+// Modal dialog shell — traps focus, closes on Escape,
 // and restores focus to the element that opened it.
 
 import * as React from 'react';

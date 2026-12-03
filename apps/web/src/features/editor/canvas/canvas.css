@@ -74,7 +74,7 @@
   border-radius: 50%;
 }
 /* React Flow's stylesheet removes the focus outline (.react-flow__node.selectable:focus-visible);
-   keyboard focus must stay visible (Section 15.1), also in forced-colors mode. */
+   keyboard focus must stay visible, also in forced-colors mode. */
 .wc-canvas .react-flow__node.selectable:focus-visible,
 .wc-canvas .react-flow__edge:focus-visible {
   outline: 2px solid var(--primary);

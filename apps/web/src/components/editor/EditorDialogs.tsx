@@ -1,4 +1,4 @@
-// Section 15.2 deletion preview and Section 6.5 keyboard shortcut reference.
+// Deletion preview and keyboard shortcut reference.
 
 import * as React from 'react';
 import { X } from 'lucide-react';
@@ -113,86 +113,6 @@ export function DeleteConfirmDialog({
           </button>
         </div>
       </div>
-    </DialogOverlay>
-  );
-}
-
-export function SaveVersionDialog({
-  onSave,
-  onCancel,
-}: {
-  onSave: (note: string) => void;
-  onCancel: () => void;
-}) {
-  const [note, setNote] = React.useState('');
-  return (
-    <DialogOverlay labelledBy="save-dialog-title" onClose={onCancel}>
-      <form
-        style={panel}
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSave(note.trim());
-        }}
-      >
-        <div style={header}>
-          <h2 id="save-dialog-title" style={title}>
-            Save version
-          </h2>
-          <button type="button" onClick={onCancel} aria-label="Close" style={closeBtn}>
-            <X size={16} />
-          </button>
-        </div>
-        <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <label
-            htmlFor="version-note"
-            style={{ fontSize: 13, fontWeight: 550, color: 'var(--text)' }}
-          >
-            What changed? (optional)
-          </label>
-          <input
-            id="version-note"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. Moved hosting to commodity after supplier review"
-            style={{
-              height: 34,
-              padding: '0 10px',
-              borderRadius: 6,
-              border: '1px solid var(--border)',
-              background: 'var(--bg-elevated)',
-              color: 'var(--text)',
-              fontSize: 13,
-            }}
-          />
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-            Saved versions never change. You can restore any of them later from Version history.
-          </p>
-        </div>
-        <div
-          style={{
-            display: 'flex',
-            gap: 8,
-            justifyContent: 'flex-end',
-            padding: '12px 16px',
-            borderTop: '1px solid var(--border)',
-          }}
-        >
-          <button type="button" onClick={onCancel} style={button}>
-            Cancel
-          </button>
-          <button
-            type="submit"
-            style={{
-              ...button,
-              background: 'var(--primary)',
-              borderColor: 'var(--primary)',
-              color: 'var(--text-on-primary)',
-            }}
-          >
-            Save version
-          </button>
-        </div>
-      </form>
     </DialogOverlay>
   );
 }

@@ -1,5 +1,5 @@
 // Practice maps for learning challenges. Stored apart from real maps and from
-// learning progress so neither is ever mixed irreversibly with the other (Section 9.3).
+// learning progress so neither is ever mixed irreversibly with the other.
 
 import { type WardleyMap } from '@wardley-canvas/core/domain/types';
 

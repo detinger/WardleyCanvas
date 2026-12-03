@@ -1,4 +1,4 @@
-// Light, dark or follow the system (Section 14.3 scenario 6). A tiny shared
+// Light, dark or follow the system. A tiny shared
 // store so the sidebar toggle and the settings page always agree.
 
 import { useEffect, useSyncExternalStore } from 'react';

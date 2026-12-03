@@ -11,26 +11,30 @@ import {
   Map as MapIcon,
   Plus,
   Trash2,
-  Trophy,
 } from 'lucide-react';
 
-import { createMap, deleteMap, loadAllMaps, useMigrationEffect } from '@/hooks/use-persistence';
-import { clearAllProjects } from '@/hooks/data-controls';
+import {
+  createMap,
+  deleteMap,
+  loadAllMaps,
+  renameMap,
+  clearAllMaps,
+} from '@/hooks/use-persistence';
+import { RenameField } from '@/components/map/RenameField';
 import { type WardleyMap } from '@wardley-canvas/core/domain/types';
 import { MapPreview } from '@/components/map/MapPreview';
 import './home.css';
 
 export default function HomePage() {
-  useMigrationEffect();
   const navigate = useNavigate();
-  // null until read: storage is read after useMigrationEffect has run, so migrated maps show
+  // null until storage has been read (in an effect, so the first render matches every visit)
   const [maps, setMaps] = React.useState<WardleyMap[] | null>(null);
   const [confirmingClear, setConfirmingClear] = React.useState(false);
   const [status, setStatus] = React.useState('');
 
   const refresh = React.useCallback(() => setMaps(loadAllMaps()), []);
   React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- must read storage after useMigrationEffect has run, so migrated legacy maps are listed
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage once on mount
     refresh();
   }, [refresh]);
 
@@ -46,8 +50,14 @@ export default function HomePage() {
     refresh();
   };
 
+  const rename = (map: WardleyMap, name: string) => {
+    renameMap(map.id, name);
+    setStatus(`Renamed to "${name}".`);
+    refresh();
+  };
+
   const clearAll = () => {
-    clearAllProjects();
+    clearAllMaps();
     setConfirmingClear(false);
     setStatus('All maps were deleted. Learning progress was kept.');
     refresh();
@@ -78,12 +88,7 @@ export default function HomePage() {
         <Link className="home-link" to="/learn">
           <GraduationCap size={20} aria-hidden="true" />
           <span className="home-link__title">Learning path</span>
-          <span className="home-link__hint">Modules and case studies</span>
-        </Link>
-        <Link className="home-link" to="/learn/challenges">
-          <Trophy size={20} aria-hidden="true" />
-          <span className="home-link__title">Challenges</span>
-          <span className="home-link__hint">Practise on real maps</span>
+          <span className="home-link__hint">Modules, case studies and challenges</span>
         </Link>
         <Link className="home-link" to="/reference">
           <BookOpen size={20} aria-hidden="true" />
@@ -102,7 +107,7 @@ export default function HomePage() {
             <div className="home-projects__actions">
               {confirmingClear ? (
                 <div role="group" aria-label="Confirm clearing projects" className="home-confirm">
-                  <span>Delete all {maps.length} maps, with their versions and scenarios?</span>
+                  <span>Delete all {maps.length} maps?</span>
                   <button type="button" className="btn btn--danger" onClick={clearAll}>
                     Yes, clear all
                   </button>
@@ -143,7 +148,11 @@ export default function HomePage() {
           <ul className="home-grid">
             {maps.map((m) => (
               <li key={m.id} className="project-card">
-                <Link to={`/maps/${m.id}`} className="project-card__link">
+                <Link
+                  to={`/maps/${m.id}`}
+                  className="project-card__link"
+                  aria-label={`Open ${m.title}`}
+                >
                   <div className="project-card__thumb">
                     {m.elements.length > 0 ? (
                       <MapPreview map={m} labels={m.elements.length <= 10} compact />
@@ -151,21 +160,27 @@ export default function HomePage() {
                       <span className="project-card__blank">Empty map</span>
                     )}
                   </div>
-                  <span className="project-card__title">{m.title}</span>
+                </Link>
+                <div className="project-card__footer">
+                  <RenameField
+                    className="project-card__title"
+                    value={m.title}
+                    onRename={(name) => rename(m, name)}
+                  />
+                  <button
+                    type="button"
+                    className="project-card__delete"
+                    aria-label={`Delete ${m.title}`}
+                    title="Delete map"
+                    onClick={() => removeOne(m)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
                   <span className="project-card__meta">
                     <Clock size={11} aria-hidden="true" /> {formatRelative(m.updatedAt)} ·{' '}
                     {m.elements.length} elements
                   </span>
-                </Link>
-                <button
-                  type="button"
-                  className="project-card__delete"
-                  aria-label={`Delete ${m.title}`}
-                  title="Delete map"
-                  onClick={() => removeOne(m)}
-                >
-                  <Trash2 size={14} />
-                </button>
+                </div>
               </li>
             ))}
             <li>

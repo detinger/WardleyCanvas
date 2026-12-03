@@ -1,4 +1,4 @@
-// EDT-01: Inspector panel with tabbed content (420px; responsive sizes in globals.css).
+// Inspector panel with tabbed content (420px; responsive sizes in globals.css).
 // Shows map-level or element-level details depending on selection.
 
 import * as React from 'react';
@@ -217,6 +217,16 @@ function DetailsPanel({
 function MapDetails({ map, editor }: { map: WardleyMap; editor: ReturnType<typeof useMapEditor> }) {
   const [title, setTitle] = useSyncedDraft(map.title, (t) => t);
   const [purpose, setPurpose] = useSyncedDraft(map.purpose, (p) => p ?? '');
+  const commitTitle = () => {
+    const t = title.trim();
+    if (t && t !== map.title) editor.setTitle(t);
+  };
+  // Selecting something swaps this panel out without a blur: save a title still being typed.
+  const pendingTitle = React.useRef<() => void>(commitTitle);
+  React.useLayoutEffect(() => {
+    pendingTitle.current = commitTitle;
+  });
+  React.useEffect(() => () => pendingTitle.current(), []);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -225,8 +235,9 @@ function MapDetails({ map, editor }: { map: WardleyMap; editor: ReturnType<typeo
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            onBlur={() => {
-              if (title !== map.title) editor.setTitle(title);
+            onBlur={commitTitle}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
             }}
             style={inputStyle}
           />
@@ -286,7 +297,7 @@ function MapDetails({ map, editor }: { map: WardleyMap; editor: ReturnType<typeo
   );
 }
 
-/** EDT-08: notes and numbered annotations, editable without the source view. */
+/** notes and numbered annotations, editable without the source view. */
 function NotesSection({
   map,
   editor,
@@ -976,7 +987,7 @@ function EvolutionPanel({
   );
 }
 
-/** EDT-06: evolve arrow — expected or proposed position, optional rename, rationale. */
+/** evolve arrow — expected or proposed position, optional rename, rationale. */
 function ProposedMovement({
   map,
   element,
@@ -1070,7 +1081,7 @@ function ProposedMovement({
   );
 }
 
-/** EDT-08: pipeline — a family of related components spanning a range of evolution. */
+/** pipeline — a family of related components spanning a range of evolution. */
 function PipelineSection({
   map,
   element,
@@ -1330,7 +1341,7 @@ function FindingRow({
 }
 
 // ---------------------------------------------------------------------------
-// Evidence panel (ANL-01)
+// Evidence panel
 // ---------------------------------------------------------------------------
 
 function EvidencePanel({
@@ -1633,7 +1644,7 @@ function ConfidencePip({ confidence }: { confidence: Confidence }) {
 }
 
 // ---------------------------------------------------------------------------
-// Analysis panel (ANL-02/03/04): Climate, Doctrine, Gameplay
+// Analysis panel: Climate, Doctrine, Gameplay
 // ---------------------------------------------------------------------------
 
 type AnalysisSubTab = 'summary' | 'climate' | 'doctrine' | 'gameplay';
@@ -1717,7 +1728,7 @@ function AnalysisPanel({
   );
 }
 
-// ---- Summary sub-panel (ANL-01/03): all assessments, transparent counts, no score ----
+// ---- Summary sub-panel: all assessments, transparent counts, no score ----
 
 function AnalysisSummaryPanel({
   map,

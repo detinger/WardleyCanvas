@@ -2,16 +2,12 @@ import { useNavigate } from 'react-router-dom';
 import * as React from 'react';
 import {
   ArrowLeft,
-  Anchor,
-  Circle,
-  Link2,
   Trash2,
   Undo2,
   Redo2,
   Maximize2,
   ZoomIn,
   ZoomOut,
-  Save,
   Loader2,
   CheckCircle,
   AlertCircle,
@@ -22,16 +18,17 @@ import {
   Columns2,
   Upload,
   Download,
-  GitBranch,
-  History,
   Keyboard,
 } from 'lucide-react';
 import { type ActiveTool, type SaveState } from '@/hooks/use-map-editor';
+import { RenameField } from '@/components/map/RenameField';
 
 type EditorMode = 'visual' | 'split' | 'source';
 
 interface EditorToolbarProps {
   title: string;
+  /** Rename the map (click the title); omitted in practice mode */
+  onRename?: (title: string) => void;
   saveState: SaveState;
   canUndo: boolean;
   canRedo: boolean;
@@ -45,22 +42,22 @@ interface EditorToolbarProps {
   onFitMap: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
-  onSaveVersion: () => void;
-  linkSourceId: string | null;
+  /** The toolbar's main button (practice: "Check my map"); maps save automatically and have none */
+  onPrimary?: () => void;
   editorMode: EditorMode;
   onSetEditorMode: (mode: EditorMode) => void;
   onImport: () => void;
   onExport: () => void;
-  mapId: string;
-  /** 'practice' hides map-only controls (back, save state, scenarios) */
+  /** 'practice' hides map-only controls (title and save state) */
   variant?: 'map' | 'practice';
-  /** Label for the primary action; defaults to "Save version" */
+  /** Label for the main button */
   primaryLabel?: string;
   onShowShortcuts?: () => void;
 }
 
 export default function EditorToolbar({
   title,
+  onRename,
   saveState,
   canUndo,
   canRedo,
@@ -73,13 +70,11 @@ export default function EditorToolbar({
   onFitMap,
   onZoomIn,
   onZoomOut,
-  onSaveVersion,
-  linkSourceId,
+  onPrimary,
   editorMode,
   onSetEditorMode,
   onImport,
   onExport,
-  mapId,
   variant = 'map',
   primaryLabel,
   onShowShortcuts,
@@ -104,7 +99,7 @@ export default function EditorToolbar({
         flexShrink: 0,
       }}
     >
-      {/* Group 1: back + title + save state */}
+      {/* Group 1: back + title + save state (maps only: a practice map's title is in the inspector) */}
       {!isPractice && (
         <ToolbarButton
           icon={<ArrowLeft size={16} />}
@@ -112,24 +107,30 @@ export default function EditorToolbar({
           onClick={() => void navigate('/')}
         />
       )}
-      <div
-        style={{
-          padding: '0 8px',
-          fontSize: 14,
-          fontWeight: 550,
-          color: 'var(--text)',
-          maxWidth: 240,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          flexShrink: 0,
-        }}
-      >
-        {title || 'Untitled Map'}
-      </div>
+      {!isPractice && (
+        <div
+          style={{
+            padding: '0 8px',
+            fontSize: 14,
+            fontWeight: 550,
+            color: 'var(--text)',
+            maxWidth: 240,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+          }}
+        >
+          {onRename ? (
+            <RenameField value={title || 'Untitled Map'} onRename={onRename} />
+          ) : (
+            title || 'Untitled Map'
+          )}
+        </div>
+      )}
       {!isPractice && <SaveIndicator state={saveState} />}
 
-      <Divider />
+      {!isPractice && <Divider />}
 
       {/* Group 2: tools */}
       <ToolbarButton
@@ -147,42 +148,7 @@ export default function EditorToolbar({
 
       <Divider />
 
-      {/* Group 3: create */}
-      <ToolbarButton
-        icon={<Anchor size={16} />}
-        label="Add anchor/user (A)"
-        active={activeTool === 'add-anchor'}
-        onClick={(e) => onSetTool('add-anchor', e.detail === 0)}
-      />
-      <ToolbarButton
-        icon={<Circle size={16} />}
-        label="Add component (C)"
-        active={activeTool === 'add-component'}
-        onClick={(e) => onSetTool('add-component', e.detail === 0)}
-      />
-      <ToolbarButton
-        icon={<Link2 size={16} />}
-        label={linkSourceId ? 'Click a target to connect (Esc to cancel)' : 'Add dependency (D)'}
-        active={activeTool === 'add-dependency'}
-        onClick={() => onSetTool('add-dependency')}
-        highlight={!!linkSourceId}
-      />
-
-      <Divider />
-
-      {/* Group 4: edit */}
-      <ToolbarButton
-        icon={<Undo2 size={16} />}
-        label="Undo (⌘Z)"
-        disabled={!canUndo}
-        onClick={onUndo}
-      />
-      <ToolbarButton
-        icon={<Redo2 size={16} />}
-        label="Redo (⌘⇧Z)"
-        disabled={!canRedo}
-        onClick={onRedo}
-      />
+      {/* Group 3: edit */}
       <ToolbarButton
         icon={<Trash2 size={16} />}
         label="Delete selected (Del)"
@@ -238,60 +204,59 @@ export default function EditorToolbar({
 
       <Divider />
 
-      {/* Group 8: history and scenarios */}
-      {!isPractice && (
-        <ToolbarButton
-          icon={<History size={16} />}
-          label="Version history"
-          onClick={() => void navigate(`/maps/${mapId}/history`)}
-        />
-      )}
-      {!isPractice && (
-        <ToolbarButton
-          icon={<GitBranch size={16} />}
-          label="Scenario comparison"
-          onClick={() => void navigate(`/maps/${mapId}/scenarios`)}
-        />
-      )}
+      {/* Group 8: undo / redo */}
+      <ToolbarButton
+        icon={<Undo2 size={16} />}
+        label="Undo (⌘Z)"
+        disabled={!canUndo}
+        onClick={onUndo}
+      />
+      <ToolbarButton
+        icon={<Redo2 size={16} />}
+        label="Redo (⌘⇧Z)"
+        disabled={!canRedo}
+        onClick={onRedo}
+      />
 
       {/* Spacer */}
       <div style={{ flex: 1 }} />
 
-      {/* Primary action */}
-      <button
-        onClick={onSaveVersion}
-        onMouseDown={(e) => {
-          // Safari does not focus buttons on click by default. Capture the
-          // opener explicitly so modal focus can be restored on close.
-          e.preventDefault();
-          e.currentTarget.focus({ preventScroll: true });
-        }}
-        style={{
-          height: 34,
-          padding: '0 12px',
-          borderRadius: 6,
-          background: 'var(--primary)',
-          color: 'var(--text-on-primary)',
-          border: 'none',
-          cursor: 'pointer',
-          fontSize: 13,
-          fontWeight: 550,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-          flexShrink: 0,
-          transition: 'background 120ms',
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background = 'var(--primary-hover)';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = 'var(--primary)';
-        }}
-      >
-        {!isPractice && <Save size={14} />}
-        {primaryLabel ?? 'Save version'}
-      </button>
+      {/* Main action (practice only) */}
+      {onPrimary && (
+        <button
+          onClick={onPrimary}
+          onMouseDown={(e) => {
+            // Safari does not focus buttons on click by default. Capture the
+            // opener explicitly so modal focus can be restored on close.
+            e.preventDefault();
+            e.currentTarget.focus({ preventScroll: true });
+          }}
+          style={{
+            height: 34,
+            padding: '0 12px',
+            borderRadius: 6,
+            background: 'var(--primary)',
+            color: 'var(--text-on-primary)',
+            border: 'none',
+            cursor: 'pointer',
+            fontSize: 13,
+            fontWeight: 550,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            flexShrink: 0,
+            transition: 'background 120ms',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = 'var(--primary-hover)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = 'var(--primary)';
+          }}
+        >
+          {primaryLabel ?? 'Check'}
+        </button>
+      )}
     </div>
   );
 }

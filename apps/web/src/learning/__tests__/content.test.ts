@@ -3,7 +3,7 @@ import { ALL_MODULES, CASE_STUDIES, FUNDAMENTAL_MODULES } from '../content';
 import { validateContent } from '../content-validation';
 import { type LearningModule } from '../types';
 
-// This suite is the CI gate for learning content (LRN-01): invalid content fails the build.
+// This suite is the CI gate for learning content: invalid content fails the build.
 describe('learning content', () => {
   it('passes schema and integrity validation', () => {
     const issues = validateContent(ALL_MODULES);
@@ -22,18 +22,22 @@ describe('learning content', () => {
       'Scenario comparison and decisions',
     ]);
     expect(ALL_MODULES.every((m) => m.published)).toBe(true);
-    expect(ALL_MODULES.every((m) => m.meta.reviewStatus === 'reviewed')).toBe(true);
-    expect(ALL_MODULES.every((m) => m.meta.reviewer === 'Project owner')).toBe(true);
+    expect(FUNDAMENTAL_MODULES.every((m) => m.meta.reviewStatus === 'reviewed')).toBe(true);
+    expect(FUNDAMENTAL_MODULES.every((m) => m.meta.reviewer === 'Project owner')).toBe(true);
+    // Reviewed content always names its reviewer; draft content never claims one
+    for (const m of ALL_MODULES) {
+      expect(Boolean(m.meta.reviewer)).toBe(m.meta.reviewStatus === 'reviewed');
+    }
   });
 
-  it('adds six progressively less-scaffolded IT case studies', () => {
+  it('adds six progressively less-scaffolded IT case studies from real events', () => {
     expect(CASE_STUDIES.map((m) => m.title)).toEqual([
-      'SaaS incident status service',
-      'Software delivery platform',
-      'Managed database service',
-      'Enterprise identity modernisation',
-      'AI-assisted code review',
-      'Security incident response capstone',
+      'When the status page went down too',
+      'Netflix leaves the data centre',
+      'The container orchestration wars',
+      'COBOL and the 2020 unemployment surge',
+      'AI coding assistants',
+      'Capstone: the day 8.5 million PCs stopped',
     ]);
     expect(CASE_STUDIES.map((m) => m.caseStudy?.number)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(CASE_STUDIES.map((m) => m.caseStudy?.guidance)).toEqual([

@@ -47,7 +47,7 @@ Scenario rules can point out effects such as “this change disconnects a compon
 
 When you choose, write a **decision record**: the selected scenario, the rejected alternatives, the rationale, the signals you expect to see, the conditions under which you would stop, and a date to review it. Decision records are never edited afterwards — if you change your mind, you write a new record that supersedes the old one. That history is how an organisation learns whether its maps were any good.
 
-In the editor, the **Scenario comparison** button on a saved map opens the full scenario workspace. In this challenge you practise the core skill on a single map: expressing a proposed future and the signals that would test it.
+In this challenge you practise the core skill on a single map: expressing a proposed future and the signals that would test it.
 `,
 
   examples: [
@@ -90,11 +90,6 @@ evolve Records System 0.60`,
         id: 's3',
         instruction:
           'Add a gameplay hypothesis for the move (for example “Constraint removal” or “Create a platform”) with a rationale, a leading signal, a risk and a stop condition.',
-      },
-      {
-        id: 's4',
-        instruction:
-          'Optional: save this as a real map and open Scenario comparison to compare it against an alternative and record a decision.',
       },
     ],
     validators: [

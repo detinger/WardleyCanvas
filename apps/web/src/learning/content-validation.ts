@@ -1,4 +1,4 @@
-// LRN-01 / Section 9.4: schema and integrity checks for learning content.
+// Schema and integrity checks for learning content.
 // Run in CI through the unit test suite: invalid content fails the build.
 
 import { type LearningModule, type ValidatorKind } from './types';
@@ -87,7 +87,7 @@ export function validateContent(modules: LearningModule[]): ContentIssue[] {
 
     if (!mod.published) return;
 
-    // Published modules must be complete (Section 9.1)
+    // Published modules must be complete
     if (mod.explanation.trim().length < 200)
       issue('explanation', 'Explanation is missing or too short');
     if (mod.examples.length === 0) issue('examples', 'At least one annotated example is required');
@@ -132,7 +132,7 @@ export function validateContent(modules: LearningModule[]): ContentIssue[] {
         issue(`challenge.validators.${v.id}`, 'Validator needs a description and a rationale');
     }
 
-    // Hints are progressive: levels 1..n in order, at least three (Section 9.3)
+    // Hints are progressive: levels 1..n in order, at least three
     const levels = ch.hints.map((h) => h.level);
     if (levels.length < 3)
       issue('challenge.hints', 'At least three progressive hints are required');

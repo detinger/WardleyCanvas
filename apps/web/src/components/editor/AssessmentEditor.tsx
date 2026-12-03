@@ -1,4 +1,4 @@
-// ANL-01..04: Editor for one map-specific assessment (climate, doctrine or gameplay).
+// Editor for one map-specific assessment (climate, doctrine or gameplay).
 // Catalog text is a definition; everything edited here is the team's own assertion:
 // affected components, rationale, confidence, evidence, owner and review date.
 // Text fields commit on blur so typing a sentence is one undo step, not dozens.
@@ -521,7 +521,7 @@ function EvidencePicker({
 }
 
 // ---------------------------------------------------------------------------
-// Styles (Section 4.6 small controls)
+// Styles
 // ---------------------------------------------------------------------------
 
 const inputStyle: React.CSSProperties = {

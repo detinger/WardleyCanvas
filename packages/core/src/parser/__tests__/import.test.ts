@@ -9,7 +9,6 @@ import {
   MAX_IMPORT_CHARS,
 } from '../import';
 import { parseOWM, sanitizeUrl } from '../owm';
-import legacy from '../../../tests/fixtures/legacy-ecommerce.json';
 import { sampleMap } from '../../../tests/factories';
 
 const teaShop = readFileSync(
@@ -30,13 +29,7 @@ describe('prepareImport is atomic', () => {
   it('never mutates the current map, whatever the input', () => {
     const current = sampleMap();
     const snapshot = structuredClone(current);
-    for (const text of [
-      teaShop,
-      '{bad json',
-      JSON.stringify(legacy),
-      'A->Missing',
-      'x'.repeat(10),
-    ]) {
+    for (const text of [teaShop, '{bad json', '{"nodes":[]}', 'A->Missing', 'x'.repeat(10)]) {
       prepareImport(text, current);
     }
     expect(current).toEqual(snapshot);
@@ -87,10 +80,9 @@ describe('OWM import', () => {
 });
 
 describe('JSON import', () => {
-  it('migrates legacy files', () => {
-    const p = prepareImport(JSON.stringify(legacy), sampleMap(), 'old.json');
-    expect(p.hasErrors).toBe(false);
-    expect(p.map.elements).toHaveLength(6);
+  it('rejects JSON that is not a Wardley Canvas map', () => {
+    const p = prepareImport('{"name":"x","nodes":[],"links":[]}', sampleMap(), 'old.json');
+    expect(p.hasErrors).toBe(true);
   });
 
   it('round-trips a native export losslessly (apart from identity)', () => {

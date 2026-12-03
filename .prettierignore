@@ -7,11 +7,4 @@ node_modules/
 dist/
 coverage/
 .vite/
-playwright-report/
-test-results/
 package-lock.json
-
-# specifications and screenshots: never reformatted by tooling
-PLAN.md
-docs/
-apps/web/e2e/**/*-snapshots/

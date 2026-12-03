@@ -1,4 +1,4 @@
-// LRN-03/05: Challenge runner — the real map editor in practice mode, validator
+// Challenge runner — the real map editor in practice mode, validator
 // feedback (what, why, one next move), progressive hints, reflection, and an
 // example answer revealed only after completion.
 
@@ -22,10 +22,13 @@ import { loadPracticeMap, savePracticeMap, clearPracticeMap } from '@/learning/p
 import { parseOWM, serializeOWM } from '@wardley-canvas/core/parser/owm';
 import { type WardleyMap, makeNewMap } from '@wardley-canvas/core/domain/types';
 import EditorLayout from '@/components/editor/EditorLayout';
+import { ChallengePane, useChallengePane } from './ChallengePane';
 
 interface Props {
   module: LearningModule;
   onComplete: () => void;
+  /** Shown at the foot of the challenge pane (e.g. previous / next module). */
+  footer?: React.ReactNode;
 }
 
 type Phase = 'challenge' | 'reflection' | 'done';
@@ -39,7 +42,7 @@ function starterMap(mod: LearningModule): WardleyMap {
   return makeNewMap(id, `${mod.title} practice`);
 }
 
-export default function ChallengeRunner({ module: mod, onComplete }: Props) {
+export default function ChallengeRunner({ module: mod, onComplete, footer }: Props) {
   const ch = mod.challenge;
 
   // The practice map lives outside the editor so a check always sees the latest edit
@@ -61,6 +64,7 @@ export default function ChallengeRunner({ module: mod, onComplete }: Props) {
   );
   const [announcement, setAnnouncement] = React.useState('');
   const resultsRef = React.useRef<HTMLDivElement>(null);
+  const [pane, setPane] = useChallengePane();
 
   const handleMapChange = React.useCallback(
     (map: WardleyMap) => {
@@ -127,73 +131,35 @@ export default function ChallengeRunner({ module: mod, onComplete }: Props) {
   const maxHintLevel = ch.hints.length;
   const nextHintLevel = ch.hints.map((h) => h.level).find((l) => !revealedHints.has(l));
 
-  if (phase === 'done') {
-    return <CompletionBanner module={mod} onReset={handleReset} />;
-  }
-
-  return (
-    <div>
-      {/* LRN-05: polite live region for check results and hints */}
-      <div role="status" aria-live="polite" aria-atomic="true" style={visuallyHidden}>
-        {announcement}
-      </div>
-
-      <div style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: 17, fontWeight: 650, color: 'var(--text)', margin: '0 0 6px' }}>
+  const challengeContent = (
+    <>
+      <div style={{ marginBottom: 16 }}>
+        <h3 style={{ fontSize: 16, fontWeight: 650, color: 'var(--text)', margin: '0 0 6px' }}>
           {ch.title}
-        </h2>
-        <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0, lineHeight: 1.6 }}>
+        </h3>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, lineHeight: 1.55 }}>
           {ch.objective}
         </p>
       </div>
 
       {ch.instructions.length > 0 && (
-        <div style={{ marginBottom: 20 }}>
-          <h3 style={sectionHeading}>Steps</h3>
-          <ol
-            style={{
-              margin: 0,
-              padding: '0 0 0 20px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-            }}
-          >
+        <div style={{ marginBottom: 16 }}>
+          <h4 style={sectionHeading}>Steps</h4>
+          <ol className="challenge-steps">
             {ch.instructions.map((step) => (
-              <li key={step.id} style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.55 }}>
-                {step.instruction}
-              </li>
+              <li key={step.id}>{step.instruction}</li>
             ))}
           </ol>
         </div>
       )}
 
-      {/* The real editor in practice mode: nothing is saved to your maps */}
-      <section aria-label="Practice map editor" style={{ marginBottom: 16 }}>
-        <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: '0 0 6px' }}>
-          Practice map — kept separately from your saved maps. Use the visual editor, the inspector
-          or the source view.
-        </p>
-        <div className="practice-editor">
-          <EditorLayout
-            key={editorKey}
-            initialMap={initialMap}
-            practice={{
-              onChange: handleMapChange,
-              primaryLabel: 'Check my map',
-              onPrimary: handleCheck,
-            }}
-          />
-        </div>
-      </section>
-
       <div
         style={{
           display: 'flex',
-          gap: 10,
+          gap: 8,
           alignItems: 'center',
           flexWrap: 'wrap',
-          marginBottom: 24,
+          marginBottom: 16,
         }}
       >
         {nextHintLevel !== undefined && (
@@ -207,7 +173,7 @@ export default function ChallengeRunner({ module: mod, onComplete }: Props) {
       </div>
 
       {revealedHints.size > 0 && (
-        <div style={{ marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
           {ch.hints
             .filter((h) => revealedHints.has(h.level))
             .map((h) => (
@@ -226,7 +192,7 @@ export default function ChallengeRunner({ module: mod, onComplete }: Props) {
       )}
 
       {results && (
-        <div ref={resultsRef} tabIndex={-1} style={{ marginBottom: 24, outline: 'none' }}>
+        <div ref={resultsRef} tabIndex={-1} style={{ marginBottom: 16, outline: 'none' }}>
           <ValidatorPanel results={results} validators={ch.validators} allPassed={allPassed} />
           {allPassed && phase === 'challenge' && (
             <div style={{ marginTop: 12 }}>
@@ -238,6 +204,11 @@ export default function ChallengeRunner({ module: mod, onComplete }: Props) {
         </div>
       )}
 
+      <p className="challenge-note">
+        Practice map — kept separately from your saved maps. Press <strong>Check my map</strong> in
+        the editor toolbar when you are ready.
+      </p>
+
       {phase === 'reflection' && (
         <ReflectionSection
           prompts={ch.reflectionPrompts}
@@ -247,12 +218,49 @@ export default function ChallengeRunner({ module: mod, onComplete }: Props) {
           onSave={handleSaveReflection}
         />
       )}
+    </>
+  );
+
+  return (
+    <div className="challenge-layout">
+      {/* polite live region for check results and hints */}
+      <div role="status" aria-live="polite" aria-atomic="true" style={visuallyHidden}>
+        {announcement}
+      </div>
+
+      {/* The real editor in practice mode, full size: nothing is saved to your maps */}
+      <section aria-label="Practice map editor" className="practice-editor">
+        <EditorLayout
+          key={editorKey}
+          initialMap={initialMap}
+          practice={{
+            onChange: handleMapChange,
+            primaryLabel: 'Check my map',
+            onPrimary: handleCheck,
+          }}
+        />
+      </section>
+
+      <ChallengePane
+        title={phase === 'done' ? 'Challenge complete' : 'Challenge'}
+        open={pane.open}
+        width={pane.width}
+        onToggle={() => setPane({ open: !pane.open })}
+        onResize={(dx) => setPane({ width: pane.width - dx })}
+        footer={footer}
+      >
+        {phase === 'done' ? (
+          <CompletionBanner module={mod} onReset={handleReset} />
+        ) : (
+          challengeContent
+        )}
+      </ChallengePane>
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Validator results panel — Section 9.3: issue, why it matters, one next move
+// Validator results panel: issue, why it matters, one next move
 // ---------------------------------------------------------------------------
 
 function ValidatorPanel({

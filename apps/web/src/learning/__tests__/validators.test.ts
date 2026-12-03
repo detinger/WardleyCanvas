@@ -26,7 +26,7 @@ const passes = (
   extra?: Partial<ChallengeValidator>,
 ) => runChallenge(one(kind, extra), map).allPassed;
 
-describe('alternative valid solutions are accepted (LRN-03)', () => {
+describe('alternative valid solutions are accepted', () => {
   const ch = getModule('components-value-chains')!.challenge;
   const solutions = [
     // Deep chain

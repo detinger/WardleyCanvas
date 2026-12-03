@@ -1,4 +1,4 @@
-// IO-01: OWM (OnlineWardleyMaps) parser and serializer.
+// OWM (OnlineWardleyMaps) parser and serializer.
 // Spec: https://docs.onlinewardleymaps.com/docs/dsl-reference/
 // Coordinates in OWM: [visibility, maturity] both 0..1.
 // visibility 1=top/visible, maturity 0=genesis, 1=commodity — matches our domain model exactly.
@@ -666,7 +666,7 @@ export function roundTripOWM(map: WardleyMap): OWMParseResult {
 }
 
 // ---------------------------------------------------------------------------
-// Reconcile a freshly parsed map with the map it replaces (IO-02)
+// Reconcile a freshly parsed map with the map it replaces
 // ---------------------------------------------------------------------------
 
 /**

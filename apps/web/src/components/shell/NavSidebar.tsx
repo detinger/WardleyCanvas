@@ -6,7 +6,6 @@ import {
   Home,
   Map,
   GraduationCap,
-  Trophy,
   BookOpen,
   Moon,
   Sun,
@@ -34,7 +33,7 @@ interface NavGroup {
 }
 
 // ---------------------------------------------------------------------------
-// Nav structure — Section 3.1
+// Nav structure
 // ---------------------------------------------------------------------------
 
 const NAV_GROUPS: NavGroup[] = [
@@ -47,7 +46,6 @@ const NAV_GROUPS: NavGroup[] = [
     groupLabel: 'Learn',
     items: [
       { label: 'Learning Path', href: '/learn', icon: <GraduationCap size={18} /> },
-      { label: 'Challenges', href: '/learn/challenges', icon: <Trophy size={18} /> },
       { label: 'Reference', href: '/reference', icon: <BookOpen size={18} /> },
     ],
   },
@@ -70,7 +68,7 @@ export default function NavSidebar({ expanded, onToggle }: NavSidebarProps) {
   const pathname = useLocation().pathname;
   const { theme, preference, toggle: toggleTheme } = useTheme();
 
-  // Only the most specific matching item is current (e.g. Challenges, not also Learning Path)
+  // Only the most specific matching item is current
   const pathOf = (href: string) => href.split(/[?#]/)[0] ?? href;
   const matches = (href: string) => {
     const p = pathOf(href);
@@ -265,57 +263,24 @@ function NavLink({
 }
 
 // ---------------------------------------------------------------------------
-// Wardley logo mark — Section 3.1: value-chain line descending across 4 stages
+// Wardley logo mark: value-chain line descending across 4 stages
 // ---------------------------------------------------------------------------
 
 function WardleyMark() {
+  // Same drawing as public/icon.svg (the favicon), in the theme's primary colour
   return (
-    <svg
-      width="28"
-      height="28"
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      style={{ flexShrink: 0 }}
-    >
-      <rect width="32" height="32" rx="7" fill="var(--primary)" />
-      <line x1="7" y1="6" x2="13" y2="15" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
-      <line x1="7" y1="6" x2="23" y2="12" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
-      <line
-        x1="13"
-        y1="15"
-        x2="9"
-        y2="26"
-        stroke="white"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        opacity="0.75"
-      />
-      <line
-        x1="13"
-        y1="15"
-        x2="26"
-        y2="26"
-        stroke="white"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        opacity="0.6"
-      />
-      <line
-        x1="23"
-        y1="12"
-        x2="26"
-        y2="26"
-        stroke="white"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        opacity="0.75"
-      />
-      <circle cx="7" cy="6" r="3" fill="white" />
-      <circle cx="13" cy="15" r="2.2" fill="white" opacity="0.9" />
-      <circle cx="23" cy="12" r="2.2" fill="white" opacity="0.85" />
-      <circle cx="9" cy="26" r="1.8" fill="white" opacity="0.6" />
-      <circle cx="26" cy="26" r="1.8" fill="white" opacity="0.55" />
+    <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <rect width="64" height="64" rx="14" fill="var(--primary)" />
+      <g stroke="#fff" strokeWidth="3.5" strokeLinecap="round" opacity="0.85">
+        <line x1="32" y1="18.5" x2="18.5" y2="42" />
+        <line x1="32" y1="18.5" x2="45.5" y2="42" />
+        <line x1="18.5" y1="42" x2="45.5" y2="42" />
+      </g>
+      <g fill="var(--primary)" stroke="#fff" strokeWidth="5.5">
+        <circle cx="32" cy="18.5" r="7.5" />
+        <circle cx="18.5" cy="42" r="7.5" />
+        <circle cx="45.5" cy="42" r="7.5" />
+      </g>
     </svg>
   );
 }

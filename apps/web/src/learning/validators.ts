@@ -1,4 +1,4 @@
-// LRN-01: Challenge validator runner.
+// Challenge validator runner.
 // Pure functions — no side effects.
 
 import { type WardleyMap } from '@wardley-canvas/core/domain/types';

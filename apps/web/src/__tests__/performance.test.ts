@@ -1,4 +1,4 @@
-// QA-02: performance budgets (Section 12.6) for the pure parts of the editor,
+// performance budgets for the pure parts of the editor,
 // measured on the representative 200-component / 400-dependency fixture.
 // Each budget is the p95 of repeated runs on the plan's numbers.
 
@@ -89,7 +89,7 @@ describe('performance budgets (200 components / 400 dependencies)', () => {
   it('analysis summary <= 100ms', () => {
     report.summary = p95(() => summarizeAnalysis(map, '2026-10-25'));
     expect(report.summary).toBeLessThan(100);
-    // Printed for docs/release/performance.md
+    // Printed so the numbers can be read from the test log
     // eslint-disable-next-line no-console -- benchmark output, read from the test log
     console.log(
       'PERF_REPORT',

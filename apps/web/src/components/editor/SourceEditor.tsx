@@ -1,4 +1,4 @@
-// IO-02: OWM source editor panel.
+// OWM source editor panel.
 // Shows OWM text; changes are parsed and synced to the map after a debounce.
 // Invalid source shows diagnostics without destroying the current map.
 

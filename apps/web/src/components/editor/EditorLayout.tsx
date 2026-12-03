@@ -1,6 +1,6 @@
-// EDT-01: Editor shell — toolbar, then outline/palette · React Flow canvas · inspector. Both side
-// panes collapse to a rail and resize by dragging their inner edge (SEM Lab's pane model).
-// IO-02: Split/Source mode toggle.
+// Editor shell — toolbar, then outline/palette · React Flow canvas · inspector. Both side
+// panes collapse to a rail and resize by dragging their inner edge.
+// Split/Source mode toggle.
 // Responsive: panes stack around the canvas at ≤820px.
 
 import * as React from 'react';
@@ -12,7 +12,7 @@ import {
   generateId,
 } from '@wardley-canvas/core/domain/types';
 import { useMapEditor, type ActiveTool } from '@/hooks/use-map-editor';
-import { commitVersion, saveMap } from '@/hooks/use-persistence';
+import { saveMap } from '@/hooks/use-persistence';
 import { validateMap } from '@wardley-canvas/core/domain/validation';
 import EditorToolbar from './EditorToolbar';
 import { WardleyFlow, type Positions } from '@/features/editor/canvas/WardleyFlow';
@@ -22,17 +22,17 @@ import SourceEditor from './SourceEditor';
 import { commitImport } from '@wardley-canvas/core/parser/import';
 import ExportDialog from './ExportDialog';
 import ImportDialog from './ImportDialog';
-import { useToast } from '@/hooks/use-toast';
 import { OutlinePane } from '@/features/editor/panes/OutlinePane';
 import { InspectorPane } from '@/features/editor/panes/InspectorPane';
-import { usePanelState } from '@/features/editor/panes/usePanelState';
-import '@/features/editor/panes/panes.css';
 import {
-  DeleteConfirmDialog,
-  ShortcutsDialog,
-  SaveVersionDialog,
-  DeleteRequestContext,
-} from './EditorDialogs';
+  DEFAULT_PANELS,
+  PANELS_STORAGE_KEY,
+  PRACTICE_DEFAULT_PANELS,
+  PRACTICE_PANELS_STORAGE_KEY,
+  usePanelState,
+} from '@/features/editor/panes/usePanelState';
+import '@/features/editor/panes/panes.css';
+import { DeleteConfirmDialog, ShortcutsDialog, DeleteRequestContext } from './EditorDialogs';
 import { deletionImpact } from '@wardley-canvas/core/domain/editing';
 import { countBySeverity } from '@wardley-canvas/core/domain/validation';
 
@@ -67,21 +67,21 @@ export default function EditorLayout(props: EditorLayoutProps) {
 function EditorWorkspace({ initialMap, practice }: EditorLayoutProps) {
   const requestDeleteRef = React.useRef<(ids: Id[]) => void>(() => {});
   const editor = useMapEditor(initialMap, {
-    autosave: !practice,
     onDeleteRequest: (ids) => requestDeleteRef.current(ids),
   });
-  const { map, state, saveState } = editor;
-  const { toast } = useToast();
+  const { map, state, saveState, setSaveState } = editor;
   const [editorMode, setEditorMode] = React.useState<EditorMode>('visual');
   const [showExport, setShowExport] = React.useState(false);
   const [showImport, setShowImport] = React.useState(false);
-  const [{ outlineOpen, outlineWidth, inspectorOpen, inspectorWidth }, setPanels] = usePanelState();
+  const [{ outlineOpen, outlineWidth, inspectorOpen, inspectorWidth }, setPanels] = usePanelState(
+    practice ? PRACTICE_PANELS_STORAGE_KEY : PANELS_STORAGE_KEY,
+    practice ? PRACTICE_DEFAULT_PANELS : DEFAULT_PANELS,
+  );
   const [showShortcuts, setShowShortcuts] = React.useState(false);
-  const [showSave, setShowSave] = React.useState(false);
   const [pendingDelete, setPendingDelete] = React.useState<Id[] | null>(null);
   const [announcement, setAnnouncement] = React.useState('');
 
-  // Section 15.2: deleting something other parts of the map rely on is previewed first
+  // Deleting something other parts of the map rely on is previewed first
   const requestDelete = React.useCallback(
     (ids: Id[]) => {
       if (ids.length === 0) return;
@@ -229,38 +229,20 @@ function EditorWorkspace({ initialMap, practice }: EditorLayoutProps) {
     [editor, addNote],
   );
 
-  // --------------------------------------------------------------------------
-  // Save
-  // --------------------------------------------------------------------------
-
-  const handleSaveVersion = React.useCallback(
-    (note?: string) => {
-      const findings = validateMap(map);
-      const errors = findings.filter((f) => f.severity === 'error');
-      if (errors.length > 0) {
-        toast({
-          title: 'Cannot save — structural errors',
-          description: `Fix ${errors.length} error(s) before saving a version.`,
-          variant: 'destructive',
-        });
-        return;
-      }
-      const committed = commitVersion(map, note || undefined);
-      editor.loadMap(committed);
-      editor.markClean();
-      toast({ title: 'Version saved', description: `Revision ${committed.revision} saved.` });
-    },
-    [map, editor, toast],
-  );
-
   // Autosave on change (not on every pointer move of a drag in progress)
   const dragging = state.previewBase !== null;
   React.useEffect(() => {
     if (practice) return;
     if (state.saveState === 'unsaved' && !dragging) {
-      saveMap(map);
+      // Every change is stored in this browser right away; there is no separate "save"
+      try {
+        saveMap(map);
+        setSaveState('saved');
+      } catch {
+        setSaveState('error');
+      }
     }
-  }, [map, state.saveState, dragging, practice]);
+  }, [map, state.saveState, dragging, practice, setSaveState]);
 
   // Practice hosts receive every committed change instead
   const onPracticeChange = practice?.onChange;
@@ -268,7 +250,7 @@ function EditorWorkspace({ initialMap, practice }: EditorLayoutProps) {
     if (onPracticeChange && !dragging) onPracticeChange(map);
   }, [map, dragging, onPracticeChange]);
 
-  // Section 6.5: announce selection, creation/deletion, validation totals and save state
+  // Announce selection, creation/deletion, validation totals and save failures
   const prevRef = React.useRef({
     ids: editor.selectedIds,
     count: map.elements.length,
@@ -301,9 +283,8 @@ function EditorWorkspace({ initialMap, practice }: EditorLayoutProps) {
           : `${errors} structural error${errors === 1 ? '' : 's'}.`,
       );
     }
-    if (saveState !== prev.save && (saveState === 'saved' || saveState === 'error')) {
-      msgs.push(saveState === 'saved' ? 'Saved.' : 'Could not save.');
-    }
+    // Saving is automatic, so only a failure is worth interrupting for
+    if (saveState !== prev.save && saveState === 'error') msgs.push('Could not save.');
     prevRef.current = {
       ids: editor.selectedIds,
       count: map.elements.length,
@@ -354,6 +335,7 @@ function EditorWorkspace({ initialMap, practice }: EditorLayoutProps) {
         {/* Toolbar */}
         <EditorToolbar
           title={map.title}
+          onRename={editor.setTitle}
           saveState={saveState}
           canUndo={editor.canUndo}
           canRedo={editor.canRedo}
@@ -373,15 +355,13 @@ function EditorWorkspace({ initialMap, practice }: EditorLayoutProps) {
           onFitMap={() => fitRef.current()}
           onZoomIn={() => zoomInRef.current()}
           onZoomOut={() => zoomOutRef.current()}
-          onSaveVersion={practice ? practice.onPrimary : () => setShowSave(true)}
+          onPrimary={practice?.onPrimary}
           variant={practice ? 'practice' : 'map'}
           primaryLabel={practice?.primaryLabel}
-          linkSourceId={editor.linkSourceId}
           editorMode={editorMode}
           onSetEditorMode={setEditorMode}
           onImport={() => setShowImport(true)}
           onExport={() => setShowExport(true)}
-          mapId={map.id}
         />
 
         {/* Canvas + Inspector (visual/split/source modes) */}
@@ -483,15 +463,6 @@ function EditorWorkspace({ initialMap, practice }: EditorLayoutProps) {
           />
         )}
         {showShortcuts && <ShortcutsDialog onClose={() => setShowShortcuts(false)} />}
-        {showSave && (
-          <SaveVersionDialog
-            onSave={(note) => {
-              setShowSave(false);
-              handleSaveVersion(note);
-            }}
-            onCancel={() => setShowSave(false)}
-          />
-        )}
         {pendingDelete && (
           <DeleteConfirmDialog
             names={pendingDelete.map(

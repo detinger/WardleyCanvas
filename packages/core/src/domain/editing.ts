@@ -1,4 +1,4 @@
-// EDT-05: Pure multi-element edits used by the editor's keyboard commands.
+// Pure multi-element edits used by the editor's keyboard commands.
 // Each returns a new map; the input is never mutated.
 
 import {
@@ -95,7 +95,7 @@ export interface DeletionImpactItem {
 }
 
 /**
- * Section 15.2: everything that refers to the elements about to be deleted.
+ * Everything that refers to the elements about to be deleted.
  * Dependencies *between* deleted elements are not listed; dependencies from
  * remaining elements are (those elements lose part of their value chain).
  */

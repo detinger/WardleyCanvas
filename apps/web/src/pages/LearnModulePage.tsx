@@ -1,4 +1,4 @@
-// LRN-02: Module lesson page — explanation, example, challenge.
+// Module lesson page — explanation, example, challenge.
 
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import * as React from 'react';
@@ -16,7 +16,7 @@ export default function ModulePage() {
   const { moduleId } = useParams() as { moduleId: string };
   const mod = getModule(moduleId);
   const [searchParams] = useSearchParams();
-  // Deep link from the challenges index: /learn/<id>?tab=challenge
+  // Deep link straight to a module's challenge: /learn/<id>?tab=challenge
   const deepLinkChallenge = searchParams.get('tab') === 'challenge';
   const [tab, setTab] = React.useState<Tab>(deepLinkChallenge ? 'challenge' : 'learn');
   // Re-apply the deep link when the route switches to another module without remounting
@@ -89,162 +89,100 @@ export default function ModulePage() {
 
   const refreshProgress = () => setProgress(loadProgress().moduleProgress);
 
-  return (
-    <main id="main-content" style={{ flex: 1, overflowY: 'auto', padding: '0' }}>
-      {/* Module header */}
-      <div
-        style={{
-          padding: '20px 28px 0',
-          borderBottom: '1px solid var(--border)',
-          background: 'var(--bg-elevated)',
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-          <Link
-            to="/learn"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              fontSize: 13,
-              color: 'var(--text-muted)',
-              textDecoration: 'none',
-            }}
-          >
-            <ArrowLeft size={13} /> Learning path
-          </Link>
-          <span style={{ color: 'var(--border-strong)', fontSize: 13 }}>/</span>
-          <span style={{ fontSize: 13, color: 'var(--text-subtle)' }}>{sequenceLabel}</span>
-          {mod.meta.reviewStatus === 'draft' && (
-            <span
-              title={`Version ${mod.meta.version}, last updated ${mod.meta.lastReviewed}. Content has not yet been reviewed by a subject-matter expert.`}
-              style={{
-                fontSize: 11,
-                fontWeight: 650,
-                padding: '0 7px',
-                height: 20,
-                display: 'inline-flex',
-                alignItems: 'center',
-                borderRadius: 999,
-                border: '1px solid var(--warning)',
-                background: 'var(--warning-soft)',
-                color: 'var(--text)',
-              }}
-            >
-              Draft — awaiting expert review
-            </span>
-          )}
-        </div>
-        <h1
+  const navigation = (
+    <nav aria-label="Modules" className="module-nav">
+      {prev ? (
+        <Link
+          to={`/learn/${prev.id}`}
           style={{
-            fontSize: 22,
-            fontWeight: 650,
-            letterSpacing: '-0.01em',
-            color: 'var(--text)',
-            margin: '0 0 4px',
+            fontSize: 13,
+            color: 'var(--text-muted)',
+            textDecoration: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 4,
           }}
         >
+          ← {prev.title}
+        </Link>
+      ) : (
+        <div />
+      )}
+      {next && next.published ? (
+        <Link
+          to={`/learn/${next.id}`}
+          style={{
+            fontSize: 13,
+            color: 'var(--primary)',
+            textDecoration: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 4,
+          }}
+        >
+          {next.title} <ChevronRight size={13} />
+        </Link>
+      ) : (
+        <div />
+      )}
+    </nav>
+  );
+
+  return (
+    <main
+      id="main-content"
+      className={tab === 'challenge' ? 'module-page module-page--challenge' : 'module-page'}
+    >
+      {/* Module header: one row — back link, position, title, tabs */}
+      <header className="module-header">
+        <Link to="/learn" className="module-header__back">
+          <ArrowLeft size={13} aria-hidden="true" /> Learning path
+        </Link>
+        <span className="module-header__sep" aria-hidden="true">
+          /
+        </span>
+        <span className="module-header__seq">{sequenceLabel}</span>
+        <h1 className="module-header__title" title={mod.title}>
           {mod.title}
         </h1>
-        <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: '0 0 16px' }}>
-          {mod.tagline}
-        </p>
-
-        {/* Tabs */}
-        <div style={{ display: 'flex', gap: 0 }}>
+        <div className="module-header__tabs">
           {(['learn', 'challenge'] as Tab[]).map((t) => (
             <button
               key={t}
+              type="button"
               onClick={() => setTab(t)}
-              style={{
-                height: 36,
-                padding: '0 16px',
-                borderTop: 'none',
-                borderLeft: 'none',
-                borderRight: 'none',
-                background: 'none',
-                cursor: 'pointer',
-                fontSize: 14,
-                fontWeight: tab === t ? 600 : 400,
-                color: tab === t ? 'var(--primary)' : 'var(--text-muted)',
-                borderBottom: `2px solid ${tab === t ? 'var(--primary)' : 'transparent'}`,
-                marginBottom: -1,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
+              className="module-tab"
+              aria-pressed={tab === t}
             >
-              {t === 'learn' ? <BookOpen size={14} /> : <Target size={14} />}
+              {t === 'learn' ? (
+                <BookOpen size={14} aria-hidden="true" />
+              ) : (
+                <Target size={14} aria-hidden="true" />
+              )}
               {t === 'learn' ? 'Learn' : 'Challenge'}
             </button>
           ))}
         </div>
-      </div>
+      </header>
 
       {/* Content */}
-      <div
-        style={{
-          padding: '24px 28px 48px',
-          // Lesson prose stays comfortably readable, while the challenge needs
-          // the full pane so the canvas is not squeezed by the inspector.
-          maxWidth: tab === 'learn' ? 800 : 'none',
-          width: '100%',
-          boxSizing: 'border-box',
-        }}
-      >
-        {tab === 'learn' ? (
-          <LearnTab module={mod} onStartChallenge={() => setTab('challenge')} />
-        ) : (
-          <ChallengeRunner module={mod} onComplete={refreshProgress} />
-        )}
-
-        {/* Navigation */}
+      {tab === 'learn' ? (
         <div
           style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            marginTop: 40,
-            paddingTop: 24,
-            borderTop: '1px solid var(--border)',
+            padding: '24px 28px 48px',
+            maxWidth: 800,
+            width: '100%',
+            boxSizing: 'border-box',
           }}
         >
-          {prev ? (
-            <Link
-              to={`/learn/${prev.id}`}
-              style={{
-                fontSize: 13,
-                color: 'var(--text-muted)',
-                textDecoration: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-              }}
-            >
-              ← {prev.title}
-            </Link>
-          ) : (
-            <div />
-          )}
-          {next && next.published ? (
-            <Link
-              to={`/learn/${next.id}`}
-              style={{
-                fontSize: 13,
-                color: 'var(--primary)',
-                textDecoration: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-              }}
-            >
-              {next.title} <ChevronRight size={13} />
-            </Link>
-          ) : (
-            <div />
-          )}
+          <p className="module-tagline">{mod.tagline}</p>
+          <LearnTab module={mod} onStartChallenge={() => setTab('challenge')} />
+          {navigation}
         </div>
-      </div>
+      ) : (
+        // Full width and height, like the map editor; the challenge itself is in the right pane
+        <ChallengeRunner module={mod} onComplete={refreshProgress} footer={navigation} />
+      )}
     </main>
   );
 }
@@ -321,7 +259,7 @@ function LearnTab({
         </div>
       )}
 
-      {/* Section 9.4 governance + CC BY-SA attribution */}
+      {/* Content governance + CC BY-SA attribution */}
       <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: '0 0 24px', lineHeight: 1.6 }}>
         Sources:{' '}
         {mod.meta.sources.map((src, i) => (

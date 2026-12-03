@@ -7,7 +7,7 @@ import {
   Square,
   StickyNote,
 } from 'lucide-react';
-import { type ReactNode } from 'react';
+import { type DragEvent, type ReactNode } from 'react';
 import { type Id, type WardleyMap } from '@wardley-canvas/core/domain/types';
 import { PALETTE_MIME, type PaletteKind } from '../canvas/palette-dnd';
 import { ResizeHandle } from './ResizeHandle';
@@ -23,6 +23,12 @@ const PALETTE: { kind: PaletteKind; label: string; hint: string; icon: ReactNode
   { kind: 'submap', label: 'Submap', hint: 'Links to another map', icon: <Square size={15} /> },
   { kind: 'note', label: 'Note', hint: 'Free-text annotation', icon: <StickyNote size={15} /> },
 ];
+
+/** Start a palette drag: the canvas reads the kind on drop and places it under the pointer */
+function startPaletteDrag(e: DragEvent, kind: PaletteKind) {
+  e.dataTransfer.setData(PALETTE_MIME, kind);
+  e.dataTransfer.effectAllowed = 'copy';
+}
 
 function stage(map: WardleyMap, evolution: number): string {
   const [b0, b1, b2] = map.stageBoundaries;
@@ -43,7 +49,7 @@ export interface OutlinePaneProps {
 /**
  * Left pane: a palette of things to add (drag onto the map, or click to place) and an outline of
  * every element and dependency, synchronised with the selection, so the map never depends on
- * canvas geometry alone. Collapses to a rail; its inner edge is drag-resizable (as in SEM Lab).
+ * canvas geometry alone. Collapses to a rail; its inner edge is drag-resizable.
  */
 export function OutlinePane({
   map,
@@ -66,6 +72,24 @@ export function OutlinePane({
         >
           <PanelLeftOpen size={16} />
         </button>
+        {/* The palette stays usable while the pane is collapsed: drag an icon onto the map */}
+        <ul className="pane-rail__palette" aria-label="Add to map">
+          {PALETTE.map((p) => (
+            <li key={p.kind}>
+              <button
+                type="button"
+                className="pane-icon-btn pane-rail__palette-item"
+                draggable
+                onDragStart={(e) => startPaletteDrag(e, p.kind)}
+                onClick={() => onAdd(p.kind)}
+                aria-label={`Add ${p.label.toLowerCase()}`}
+                title={`${p.label}: drag onto the map, or click to add`}
+              >
+                {p.icon}
+              </button>
+            </li>
+          ))}
+        </ul>
         <span className="pane-rail__label">Outline</span>
       </aside>
     );
@@ -103,10 +127,7 @@ export function OutlinePane({
                   type="button"
                   className="palette__item"
                   draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData(PALETTE_MIME, p.kind);
-                    e.dataTransfer.effectAllowed = 'copy';
-                  }}
+                  onDragStart={(e) => startPaletteDrag(e, p.kind)}
                   onClick={() => onAdd(p.kind)}
                   aria-label={`Add ${p.label.toLowerCase()}`}
                   title="Drag onto the map, or click to add"

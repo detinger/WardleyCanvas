@@ -1,6 +1,6 @@
-// ANL-01/03/05: Transparent analysis summary — counts, review status and a flat
+// Transparent analysis summary — counts, review status and a flat
 // table usable for display, CSV export and screen readers. Deliberately no
-// percentages or composite scores (Section 7.2).
+// percentages or composite scores.
 
 import { type WardleyMap, type Confidence } from '../domain/types';
 import { getClimateEntry, CLIMATE_CATALOG } from './climate-catalog';
@@ -124,7 +124,7 @@ export function summarizeAnalysis(map: WardleyMap, today: string): AnalysisSumma
 }
 
 // ---------------------------------------------------------------------------
-// CSV (Section 11.3: analysis tables only, not a substitute for the map)
+// CSV
 // ---------------------------------------------------------------------------
 
 function csvCell(v: string | number | boolean | null): string {

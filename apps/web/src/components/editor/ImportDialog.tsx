@@ -1,4 +1,4 @@
-// IO-03: Import dialog — paste OWM text or upload .owm/.json file.
+// Import dialog — paste OWM text or upload .owm/.json file.
 // Import is atomic: cancel or error leaves the current map unchanged.
 // Shows a preview summary with element counts, warnings, and lossiness notes.
 

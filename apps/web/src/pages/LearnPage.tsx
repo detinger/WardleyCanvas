@@ -1,4 +1,4 @@
-// LRN-02: Learning path — a visual overview. Every module and case study is a card showing its
+// Learning path — a visual overview. Every module and case study is a card showing its
 // example map, so the path reads at a glance; the prose lives inside each module.
 
 import { Link } from 'react-router-dom';
@@ -190,7 +190,7 @@ function ModuleTile({
   );
 }
 
-// Section 9.3: progress can be exported or reset; it never touches map data
+// Progress can be exported or reset; it never touches map data
 function ProgressControls({ onReset }: { onReset: () => void }) {
   const [confirming, setConfirming] = React.useState(false);
   const [status, setStatus] = React.useState('');

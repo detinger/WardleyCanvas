@@ -1,4 +1,4 @@
-// ESLint flat config for the whole monorepo (same rule set as SEM Lab). Workspaces run
+// ESLint flat config for the whole monorepo. Workspaces run
 // `eslint .` from their own directory and find this file by walking up.
 //
 // Version notes:
@@ -13,14 +13,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores([
-    '**/node_modules/',
-    '**/dist/',
-    '**/coverage/',
-    '**/playwright-report/',
-    '**/test-results/',
-    'docs/',
-  ]),
+  globalIgnores(['**/node_modules/', '**/dist/', '**/coverage/', '**/test-results/', 'docs/']),
 
   {
     linterOptions: {
@@ -77,12 +70,7 @@ export default defineConfig(
 
   // Tests and test fixtures.
   {
-    files: [
-      '**/*.test.{ts,tsx}',
-      '**/src/tests/**/*.{ts,tsx}',
-      'packages/*/tests/**/*.ts',
-      '**/e2e/**/*.ts',
-    ],
+    files: ['**/*.test.{ts,tsx}', '**/src/tests/**/*.{ts,tsx}', 'packages/*/tests/**/*.ts'],
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },
     },

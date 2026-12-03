@@ -1,6 +1,6 @@
-// Canonical Wardley Maps domain model — Section 5 of the implementation plan.
+// Canonical Wardley Maps domain model.
 // All coordinates are normalized to [0, 1].  Serialization adapters transform
-// to/from external formats (OWM text, legacy localStorage JSON, etc.).
+// to/from external formats (OWM text, JSON files).
 
 export type Id = string;
 export type Normalized = number; // inclusive 0..1
@@ -118,7 +118,7 @@ export interface GameplayHypothesis extends PatternAssessment {
   leadingSignals: string[];
   risks: string[];
   ethicalNotes?: string;
-  // Section 7.3 — optional so earlier maps stay valid
+  // Optional so earlier maps stay valid
   assumptions?: string;
   stopConditions?: string[];
   /** Climate/doctrine assessments that support this hypothesis */
@@ -127,27 +127,11 @@ export interface GameplayHypothesis extends PatternAssessment {
   humanReviewed?: boolean;
 }
 
-export interface DecisionRecord {
-  id: Id;
-  baselineMapId: Id;
-  baselineRevision: number;
-  selectedScenarioId?: Id;
-  rejectedScenarioIds: Id[];
-  rationale: string;
-  owner?: string;
-  decidedAt: string;
-  reviewAt?: string;
-  expectedSignals: string[];
-  stopConditions: string[];
-  supersedesId?: Id;
-}
-
 export interface AnalysisLayer {
   climate: PatternAssessment[];
   doctrine: DoctrineAssessment[];
   gameplay: GameplayHypothesis[];
   evidence: Evidence[];
-  decisions: DecisionRecord[];
 }
 
 // ---------------------------------------------------------------------------
@@ -189,93 +173,6 @@ export interface WardleyMap {
 // Persistence helpers
 // ---------------------------------------------------------------------------
 
-export interface MapSummary {
-  id: Id;
-  title: string;
-  updatedAt: string;
-  revision: number;
-  elementCount: number;
-}
-
-export interface MapVersion {
-  map: WardleyMap;
-  note?: string;
-  savedAt: string;
-}
-
-// ---------------------------------------------------------------------------
-// Scenario model (Section 8.1)
-// ---------------------------------------------------------------------------
-
-export type ScenarioChange =
-  | {
-      kind: 'move-evolution';
-      elementId: Id;
-      from: number;
-      to: number;
-      rationale: string;
-    }
-  | {
-      kind: 'move-visibility';
-      elementId: Id;
-      from: number;
-      to: number;
-      rationale: string;
-    }
-  | {
-      kind: 'add-element';
-      element: MapElement;
-      rationale: string;
-    }
-  | { kind: 'remove-element'; elementId: Id; rationale: string }
-  | {
-      kind: 'change-dependency';
-      before?: Dependency;
-      after?: Dependency;
-      rationale: string;
-    }
-  | { kind: 'toggle-inertia'; elementId: Id; value: boolean; rationale: string }
-  | { kind: 'apply-gameplay'; gameplayHypothesisId: Id; rationale: string };
-
-export interface ScenarioAssumption {
-  id: Id;
-  statement: string;
-  confidence: Confidence;
-  evidenceIds: Id[];
-  invalidationSignals: string[];
-}
-
-export interface ScenarioConsequence {
-  id: Id;
-  affectedIds: Id[];
-  description: string;
-  direction: 'improves' | 'worsens' | 'mixed' | 'unknown';
-  magnitude: 'small' | 'medium' | 'large' | 'unknown';
-  confidence: Confidence;
-  evidenceIds: Id[];
-  uncertaintyNotes?: string;
-}
-
-export interface Scenario {
-  id: Id;
-  name: string;
-  baselineMapId: Id;
-  baselineRevision: number;
-  /**
-   * SIM-01: immutable snapshot of the map at branch time. Later edits to the
-   * map never change what a scenario is compared against. Optional only for
-   * scenarios created before snapshots existed.
-   */
-  baseline?: WardleyMap;
-  description?: string;
-  horizonLabel?: string;
-  assumptions: ScenarioAssumption[];
-  changes: ScenarioChange[];
-  consequences: ScenarioConsequence[];
-  createdAt: string;
-  updatedAt: string;
-}
-
 // ---------------------------------------------------------------------------
 // Factory helpers
 // ---------------------------------------------------------------------------
@@ -286,7 +183,6 @@ export function makeEmptyAnalysis(): AnalysisLayer {
     doctrine: [],
     gameplay: [],
     evidence: [],
-    decisions: [],
   };
 }
 

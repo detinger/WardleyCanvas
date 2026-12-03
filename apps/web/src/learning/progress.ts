@@ -1,4 +1,4 @@
-// LRN-01: Learning progress persistence in localStorage.
+// Learning progress persistence in localStorage.
 // Progress is keyed by stable module ID, survives content copy edits.
 
 import { type LearningProgress, type ModuleProgress } from './types';

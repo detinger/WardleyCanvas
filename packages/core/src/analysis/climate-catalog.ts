@@ -1,4 +1,4 @@
-// ANL-02: Versioned climatic pattern catalog.
+// Versioned climatic pattern catalog.
 // Each entry has a stable ID. Do not change IDs once published.
 // Source: Wardley Maps (Simon Wardley, CC BY-SA 4.0).
 

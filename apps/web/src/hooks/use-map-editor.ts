@@ -1,4 +1,4 @@
-// EDT-05: Editor state management with command-based undo/redo.
+// Editor state management with command-based undo/redo.
 // Separates document state (the map) from UI state (selection, tool, viewport).
 
 import { useReducer, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
@@ -25,7 +25,6 @@ import {
   canUndo,
   canRedo,
 } from '@wardley-canvas/core/domain/commands';
-import { scheduleAutosave } from './use-persistence';
 import {
   nudgeElements,
   duplicateElements,
@@ -348,7 +347,7 @@ export function reducer(state: EditorState, action: Action): EditorState {
 
 export function useMapEditor(
   initialMap: WardleyMap,
-  options: { autosave?: boolean; onDeleteRequest?: (ids: Id[]) => void } = {},
+  options: { onDeleteRequest?: (ids: Id[]) => void } = {},
 ) {
   const onDeleteRequestRef = useRef(options.onDeleteRequest);
   useLayoutEffect(() => {
@@ -370,17 +369,6 @@ export function useMapEditor(
   useLayoutEffect(() => {
     stateRef.current = state;
   });
-  // Practice maps (learning challenges) must not write into the map draft store
-  const autosaveEnabled = useRef(options.autosave !== false);
-
-  // Autosave when map changes
-  useEffect(() => {
-    if (!autosaveEnabled.current) return;
-    if (state.saveState === 'unsaved' && state.previewBase === null) {
-      scheduleAutosave(map);
-    }
-  }, [map, state.saveState, state.previewBase]);
-
   /** Add an element at a sensible default position and select it (keyboard creation). */
   const placeElement = useCallback((kind: 'anchor' | 'component') => {
     const count = stateRef.current.stack.present.elements.length;
@@ -442,7 +430,7 @@ export function useMapEditor(
         ['s', 'h', 'a', 'c'].includes(e.key.toLowerCase())
       ) {
         // Tool shortcuts shown in the toolbar tooltips; A/C place an element immediately
-        // so creation never requires a pointer (EDT-03 keyboard parity)
+        // so creation never requires a pointer
         const key = e.key.toLowerCase();
         e.preventDefault();
         if (key === 's') dispatch({ type: 'SET_TOOL', tool: 'select' });

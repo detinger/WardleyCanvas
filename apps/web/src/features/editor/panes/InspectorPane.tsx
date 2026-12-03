@@ -13,7 +13,7 @@ export interface InspectorPaneProps {
 
 /**
  * Right pane: the map inspector. Collapses to a rail with a vertical label; its inner (left) edge
- * is drag-resizable (as in SEM Lab).
+ * is drag-resizable.
  */
 export function InspectorPane({
   title,

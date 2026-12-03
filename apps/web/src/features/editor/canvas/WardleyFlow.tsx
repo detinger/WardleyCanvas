@@ -7,12 +7,13 @@ import {
   ReactFlow,
   useReactFlow,
   useStore,
+  useStoreApi,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type Id, type Normalized, type WardleyMap } from '@wardley-canvas/core/domain/types';
 import { type ActiveTool } from '@/hooks/use-map-editor';
-import { fromSvgX, fromSvgY, toSvgX, toSvgY } from '@/renderer/geometry';
+import { fromSvgX, fromSvgY, LH, LW, toSvgX, toSvgY } from '@/renderer/geometry';
 import { type DependencyFlowEdge, DependencyMarkers, edgeTypes } from './edges';
 import {
   ELEMENT_BOX,
@@ -65,7 +66,7 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * The Wardley map canvas, built on React Flow (as in SEM Lab). The map document stays the source
+ * The Wardley map canvas, built on React Flow. The map document stays the source
  * of truth: nodes and edges are derived from it on every change, and React Flow's drag/selection
  * changes are written back through the editor callbacks.
  *
@@ -105,7 +106,20 @@ export function WardleyFlow({
   const placing = activeTool === 'add-anchor' || activeTool === 'add-component';
   const linking = activeTool === 'add-dependency';
 
+  // The node list is rebuilt from the map on every change (each drag step too). React Flow forgets
+  // a node's measured size and handle positions when a node object arrives without `measured`, then
+  // hides that node and its edges until it is measured again; WebKit can drop those re-measurements
+  // ("ResizeObserver loop"), leaving the frame and every dependency invisible. So carry over what
+  // React Flow has already measured.
+  const storeApi = useStoreApi();
   const nodes = useMemo<FlowNode[]>(() => {
+    const { nodeLookup } = storeApi.getState();
+    const keepMeasured = <N extends FlowNode>(node: N): N => {
+      const measured = nodeLookup.get(node.id)?.measured;
+      return measured?.width !== undefined && measured.height !== undefined
+        ? { ...node, measured: { width: measured.width, height: measured.height } }
+        : node;
+    };
     const frame: FrameFlowNode = {
       id: FRAME_ID,
       type: 'frame',
@@ -116,6 +130,9 @@ export function WardleyFlow({
       focusable: false,
       connectable: false,
       zIndex: -1,
+      // Its size is known up front, so it never waits to be measured
+      width: LW + FRAME_PAD.left + FRAME_PAD.right,
+      height: LH + FRAME_PAD.top + FRAME_PAD.bottom,
       className: 'wc-frame-node',
       data: {
         evolutionLabels: map.evolutionLabels,
@@ -156,8 +173,8 @@ export function WardleyFlow({
         data: { annotation: a },
       };
     });
-    return [frame, ...elements, ...notes];
-  }, [map, selected, highlighted, linkSourceId, activeTool, noteDrag]);
+    return [frame, ...elements, ...notes].map(keepMeasured);
+  }, [map, selected, highlighted, linkSourceId, activeTool, noteDrag, storeApi]);
 
   const edges = useMemo<DependencyFlowEdge[]>(() => {
     const byId = new Map(map.elements.map((e) => [e.id, e]));

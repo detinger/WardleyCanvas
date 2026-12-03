@@ -1,4 +1,4 @@
-// ANL-04: Gameplay catalog with attribution, context, risks, and ethical review prompts.
+// Gameplay catalog with attribution, context, risks, and ethical review prompts.
 // Each entry has a stable ID. Source: Wardley Maps (Simon Wardley, CC BY-SA 4.0).
 // IMPORTANT: All gameplay entries MUST include risks and ethical review prompts.
 // These are strategic hypotheses — not instructions or guarantees.

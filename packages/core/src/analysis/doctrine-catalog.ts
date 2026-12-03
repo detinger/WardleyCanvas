@@ -1,4 +1,4 @@
-// ANL-03: Wardley doctrine catalog.
+// Wardley doctrine catalog.
 // Organized by phase. Stable IDs — do not change once published.
 // Source: Wardley Maps (Simon Wardley, CC BY-SA 4.0).
 

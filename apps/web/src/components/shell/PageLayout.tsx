@@ -1,4 +1,4 @@
-// Section 4.5 standard page: 28px 32px 48px padding (18px 16px 40px at <=820px),
+// Standard page: 28px 32px 48px padding (18px 16px 40px at <=820px),
 // narrow content up to 1080px, header with content left and actions right.
 
 import * as React from 'react';

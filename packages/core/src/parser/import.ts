@@ -1,4 +1,4 @@
-// IO-03: Import preparation — a pure, atomic preview of an OWM or native JSON import.
+// Import preparation — a pure, atomic preview of an OWM or native JSON import.
 // Nothing here touches the current map: the caller commits `preview.map` only
 // after the user confirms, so cancel or error always leaves the map unchanged.
 
@@ -187,7 +187,7 @@ function prepareJson(text: string, currentMap: WardleyMap): ImportPreview {
   };
 
   const lossNotes: string[] = [];
-  const hasAnalysis = ['climate', 'doctrine', 'gameplay', 'evidence', 'decisions'].some(
+  const hasAnalysis = ['climate', 'doctrine', 'gameplay', 'evidence'].some(
     (k) => (analysis[k as keyof typeof analysis] as unknown[]).length > 0,
   );
   if (hasAnalysis)
@@ -206,12 +206,7 @@ export function commitImport(current: WardleyMap, preview: ImportPreview): Wardl
   const a = preview.map.analysis;
   const fileHasAnalysis =
     preview.format === 'json' &&
-    a.climate.length +
-      a.doctrine.length +
-      a.gameplay.length +
-      a.evidence.length +
-      a.decisions.length >
-      0;
+    a.climate.length + a.doctrine.length + a.gameplay.length + a.evidence.length > 0;
   if (fileHasAnalysis) return preview.map;
   const merged = mergeParsedMap(current, preview.map);
   return preview.format === 'json'
@@ -268,8 +263,6 @@ export function owmLossReport(map: WardleyMap): string[] {
     );
   if (a.evidence.length)
     notes.push(`${a.evidence.length} evidence record${a.evidence.length === 1 ? '' : 's'}`);
-  if (a.decisions.length)
-    notes.push(`${a.decisions.length} decision record${a.decisions.length === 1 ? '' : 's'}`);
   if (map.evolutionLabels.join('|') !== DEFAULT_EVOLUTION_LABELS.join('|'))
     notes.push('custom evolution stage labels');
   if (map.stageBoundaries.join('|') !== DEFAULT_STAGE_BOUNDARIES.join('|'))

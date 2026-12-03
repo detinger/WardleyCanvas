@@ -1,10 +1,10 @@
-/* Editor body: outline/palette · canvas · inspector, as in SEM Lab's modeler. The exact column
+/* Editor body: outline/palette · canvas · inspector. The exact column
    widths are set inline by EditorLayout (so the dividers can resize them and the rails shrink to
    44px). */
 
 .editor-body {
   /* --inspector-w is set inline from the remembered width; at ≤1100px the inspector narrows
-     to 340px (Section 4.5) unless the user dragged it narrower still. */
+     to 340px unless the user dragged it narrower still. */
   --inspector-col: var(--inspector-w, 420px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -43,8 +43,20 @@
   border-right: 1px solid var(--border);
 }
 .pane--right {
-  /* An inset line instead of a border, so the inspector keeps the pane's full width. */
-  box-shadow: inset 1px 0 0 var(--border);
+  /* The dividing line is drawn over the content (an inset shadow would be painted under the
+     inspector's own background and disappear), and not as a border, so the pane keeps its full
+     width. */
+}
+.pane--right::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: var(--border);
+  z-index: 5;
+  pointer-events: none;
 }
 .pane__header {
   display: flex;
@@ -129,6 +141,27 @@
   letter-spacing: 0.06em;
   color: var(--text-muted);
   white-space: nowrap;
+}
+/* Palette icons on the collapsed left rail: drag onto the map, or click to add */
+.pane-rail__palette {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+}
+.pane-rail__palette li {
+  display: flex;
+}
+.pane-rail__palette-item {
+  color: var(--primary);
+  cursor: grab;
+}
+.pane-rail__palette-item:active {
+  cursor: grabbing;
 }
 
 /* Drag (or arrow-key) this edge to resize the pane. It straddles the pane's inner border. */
@@ -319,14 +352,20 @@
   .pane-rail__label {
     writing-mode: horizontal-tb;
   }
+  /* Stacked panes on narrow screens: the rail is a bar, and touch has no drag-and-drop */
+  .pane-rail__palette {
+    display: none;
+  }
   .pane--left,
   .pane-rail[data-side='left'] {
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }
   .pane--right {
-    box-shadow: none;
     border-top: 1px solid var(--border);
+  }
+  .pane--right::before {
+    display: none;
   }
   .pane-rail[data-side='right'],
   .editor-source--split {
