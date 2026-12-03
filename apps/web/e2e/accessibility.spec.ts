@@ -39,8 +39,6 @@ for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto('/');
     await scan(page, 'home');
-    await page.goto('/maps');
-    await scan(page, 'maps');
     await mapWith(page);
     await scan(page, 'editor');
     await page.getByRole('tab', { name: /Analysis/ }).click();
@@ -51,7 +49,7 @@ for (const theme of ['light', 'dark'] as const) {
     await scan(page, 'lesson');
     await page.getByRole('button', { name: 'Start challenge' }).click();
     await scan(page, 'challenge');
-    for (const route of ['/reference', '/learn/challenges', '/scenarios', '/settings', '/help']) {
+    for (const route of ['/reference', '/learn/challenges']) {
       await page.goto(route);
       await scan(page, route);
     }
@@ -129,10 +127,12 @@ test('focused canvas elements show a visible focus outline', async ({ page }) =>
 test('reduced-motion preference removes nonessential transitions', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const durations = await page.getByRole('link', { name: 'Maps', exact: true }).evaluate((el) => {
-    const style = getComputedStyle(el);
-    return { animation: style.animationDuration, transition: style.transitionDuration };
-  });
+  const durations = await page
+    .getByRole('link', { name: 'Maps editor', exact: true })
+    .evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { animation: style.animationDuration, transition: style.transitionDuration };
+    });
   const seconds = (value: string) =>
     value.endsWith('ms') ? Number.parseFloat(value) / 1000 : Number.parseFloat(value);
   expect(seconds(durations.animation)).toBeLessThanOrEqual(0.00001);

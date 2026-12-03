@@ -1,0 +1,109 @@
+.map-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+}
+.map-preview__plane {
+  fill: var(--canvas-bg);
+}
+.map-preview__axis {
+  stroke: var(--border-strong);
+  stroke-width: 3;
+}
+.map-preview__stage {
+  stroke: var(--border);
+  stroke-width: 2;
+  stroke-dasharray: 8 8;
+}
+.map-preview__stage-label {
+  font-size: 24px;
+  fill: var(--text-subtle);
+}
+.map-preview__pipeline {
+  fill: var(--primary-soft);
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-dasharray: 8 4;
+}
+.map-preview__dep {
+  stroke: var(--text-subtle);
+  stroke-width: 2.5;
+}
+.map-preview__dep--flow {
+  stroke-dasharray: 10 6;
+}
+.map-preview__evolve {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 10 6;
+}
+.map-preview__arrowhead {
+  fill: var(--accent);
+}
+.map-preview__ghost {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 4;
+}
+.map-preview__el {
+  fill: var(--wardley-fill);
+  stroke: var(--wardley-stroke);
+  stroke-width: 3;
+}
+.map-preview__el--hl {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+.map-preview__inertia {
+  fill: none;
+  stroke: var(--warning);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+.map-preview__label {
+  font-size: 26px;
+  fill: var(--wardley-label);
+  paint-order: stroke;
+  stroke: var(--canvas-bg);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+.map-preview__note {
+  fill: var(--info);
+}
+.map-preview__note-num {
+  font-size: 20px;
+  font-weight: 650;
+  fill: #fff;
+}
+
+/* Compact: drawn a few hundred pixels wide, so shapes (scaled in the component) and text grow. */
+.map-preview--compact .map-preview__label {
+  font-size: 58px;
+  font-weight: 500;
+  stroke-width: 12px;
+}
+.map-preview--compact .map-preview__stage-label {
+  font-size: 40px;
+}
+.map-preview--compact .map-preview__note-num {
+  font-size: 36px;
+}
+.map-preview--compact .map-preview__dep,
+.map-preview--compact .map-preview__evolve {
+  stroke-width: 6;
+}
+.map-preview--compact .map-preview__inertia,
+.map-preview--compact .map-preview__ghost {
+  stroke-width: 6;
+}
+.map-preview--compact .map-preview__el,
+.map-preview--compact .map-preview__axis {
+  stroke-width: 6;
+}
+.map-preview--compact .map-preview__el--hl {
+  stroke-width: 8;
+}

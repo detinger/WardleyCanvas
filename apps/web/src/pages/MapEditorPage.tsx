@@ -92,7 +92,7 @@ export default function EditorPage() {
           The map "{mapId}" could not be found in your local storage.
         </p>
         <button
-          onClick={() => void navigate('/maps')}
+          onClick={() => void navigate('/')}
           style={{
             height: 34,
             padding: '0 16px',
@@ -105,7 +105,7 @@ export default function EditorPage() {
             fontWeight: 550,
           }}
         >
-          Back to maps
+          Back to projects
         </button>
       </div>
     );

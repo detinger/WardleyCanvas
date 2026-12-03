@@ -108,8 +108,8 @@ export default function EditorToolbar({
       {!isPractice && (
         <ToolbarButton
           icon={<ArrowLeft size={16} />}
-          label="Back to maps"
-          onClick={() => void navigate('/maps')}
+          label="Back to projects"
+          onClick={() => void navigate('/')}
         />
       )}
       <div

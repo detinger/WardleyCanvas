@@ -1,34 +1,47 @@
 import { test, expect } from './fixtures';
-import { readFile } from 'node:fs/promises';
 import { mapWith, node } from './helpers';
 
-// Section 3.1/3.2 routes: every navigation item works; history, settings,
-// reference, challenges, scenarios and help pages.
+// Section 3.1/3.2 routes: every navigation item works; Home, history, reference and challenges.
 
 test('every navigation link resolves to a working page', async ({ page }) => {
   await page.goto('/');
-  // Let route prefetches settle before replacing the document. WebKit reports
-  // deliberately aborted RSC prefetches as console errors on rapid page.goto.
   await page.waitForLoadState('networkidle');
   const nav = page.getByRole('complementary', { name: 'Main navigation' });
   const hrefs = await nav
     .getByRole('link')
     .evaluateAll((links) => links.map((l) => (l as HTMLAnchorElement).getAttribute('href')!));
-  expect(hrefs).toEqual(
-    expect.arrayContaining([
-      '/learn',
-      '/learn/challenges',
-      '/reference',
-      '/scenarios',
-      '/settings',
-      '/help',
-    ]),
-  );
-  for (const href of new Set(hrefs.map((h) => h.split('#')[0]!))) {
+  expect(hrefs).toEqual(['/', '/learn', '/learn/challenges', '/reference', '/editor']);
+  for (const href of hrefs.filter((h) => h !== '/editor')) {
     const res = await page.goto(href);
     expect(res?.status(), href).toBeLessThan(400);
     await expect(page.locator('main h1').first()).toBeVisible();
     await page.waitForLoadState('networkidle');
+  }
+});
+
+test('Maps editor opens straight on a canvas: a blank map first, then the latest one', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Maps editor', exact: true }).click();
+  await page.waitForURL(/\/maps\/map_/);
+  const first = page.url();
+  await expect(page.getByRole('group', { name: 'Wardley map canvas' })).toBeVisible();
+
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Maps editor', exact: true }).click();
+  await page.waitForURL(/\/maps\/map_/);
+  expect(page.url()).toBe(first); // reopens the same map instead of making another
+  await expect(page.getByRole('link', { name: 'Maps editor', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});
+
+test('retired pages redirect to Home', async ({ page }) => {
+  for (const path of ['/maps', '/settings', '/help', '/scenarios']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible();
   }
 });
 
@@ -67,31 +80,28 @@ test('version history: preview and restore as a new version', async ({ page }) =
   await expect(page.getByRole('table')).toContainText('Restored from revision 2');
 });
 
-test('settings: theme, export all data, delete local data', async ({ page }) => {
+test('home: delete one map, clear all maps, theme button', async ({ page }) => {
   await mapWith(page);
-  await page.goto('/settings');
-  await page.getByLabel('Dark').check();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.getByText(/Stored now: 1 map/)).toBeVisible();
+  await page.goto('/maps/new');
+  await page.waitForURL(/\/maps\/map_/);
+  await page.goto('/');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Tea Shop' })).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: /Recent maps/ })).toContainText('2');
 
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export all data' }).click(),
-  ]);
-  const backup = JSON.parse(await readFile(await download.path(), 'utf8')) as {
-    format: string;
-    data: { maps: Record<string, unknown> };
-  };
-  expect(backup.format).toBe('wardley-canvas-backup');
-  expect(Object.keys(backup.data.maps)).toHaveLength(1);
+  page.once('dialog', (d) => void d.accept());
+  await page.getByRole('button', { name: 'Delete Untitled Map' }).click();
+  await expect(page.getByRole('heading', { name: /Recent maps/ })).toContainText('1');
 
-  await page.getByRole('button', { name: 'Delete local data…' }).click();
-  await page.getByRole('button', { name: 'Yes, delete everything' }).click();
-  await expect(page.getByText(/Stored now: 0 maps/)).toBeVisible();
-  // Preferences survive unless explicitly included
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.goto('/maps');
-  await expect(page.getByText('Tea Shop')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear projects…' }).click();
+  await page.getByRole('button', { name: 'Yes, clear all' }).click();
+  await expect(page.getByText('No maps yet')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Tea Shop')).toHaveCount(0); // cleared maps do not come back
+
+  const theme = page.getByRole('button', { name: /^Theme:/ });
+  await theme.click();
+  const after = await page.locator('html').getAttribute('data-theme');
+  expect(['light', 'dark']).toContain(after);
 });
 
 test('reference lists catalogs with cautions and attribution', async ({ page }) => {
@@ -110,23 +120,4 @@ test('challenges index opens a module straight on its challenge', async ({ page 
   await page.getByRole('link', { name: 'Open challenge: Read and annotate a map' }).click();
   await page.waitForURL(/reading-complete-map\?tab=challenge/);
   await expect(page.getByRole('region', { name: 'Practice map editor' })).toBeVisible();
-});
-
-test('scenarios index lists scenarios across maps', async ({ page }) => {
-  await page.goto('/scenarios');
-  await expect(page.getByText('No scenarios yet.')).toBeVisible();
-  const url = await mapWith(page);
-  await page.getByRole('button', { name: 'Save version' }).click();
-  await page
-    .getByRole('dialog', { name: 'Save version' })
-    .getByRole('button', { name: 'Save version' })
-    .click();
-  await page.goto(`${url}/scenarios`);
-  await page.getByRole('button', { name: /Create first scenario/ }).click();
-  await page.getByLabel('Name *').fill('Cloud');
-  await page.getByRole('button', { name: 'Create scenario' }).click();
-  await page.waitForURL(/\/scenarios\/sc_/);
-  await page.goto('/scenarios');
-  await page.getByRole('link', { name: 'Cloud' }).click();
-  await expect(page.getByRole('heading', { name: 'Cloud', level: 2 })).toBeVisible();
 });

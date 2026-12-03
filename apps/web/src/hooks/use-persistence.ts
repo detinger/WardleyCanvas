@@ -76,6 +76,13 @@ export function listMaps(): MapSummary[] {
   }));
 }
 
+/** Every saved map, most recently updated first (one storage read). */
+export function loadAllMaps(): WardleyMap[] {
+  return Object.values(readStore())
+    .map((entry) => entry.current)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
 export function loadMap(id: Id): WardleyMap | null {
   const store = readStore();
   return store[id]?.current ?? null;

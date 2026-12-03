@@ -1,452 +1,196 @@
-// LRN-02: Learning path overview — fundamentals plus applied IT case studies.
+// LRN-02: Learning path — a visual overview. Every module and case study is a card showing its
+// example map, so the path reads at a glance; the prose lives inside each module.
 
 import { Link } from 'react-router-dom';
 import * as React from 'react';
+import { CheckCircle, Clock3, Download, Map as MapIcon, RotateCcw } from 'lucide-react';
 
-import { CheckCircle, Lock, ChevronRight, Clock3, ArrowRight, Map } from 'lucide-react';
 import { CASE_STUDIES, FUNDAMENTAL_MODULES } from '@/learning/content';
 import { loadProgress, resetAllProgress } from '@/learning/progress';
 import { clearAllPracticeMaps } from '@/learning/practice';
 import { type LearningModule, type ModuleProgress } from '@/learning/types';
+import { MapPreview } from '@/components/map/MapPreview';
+import './learn.css';
+
+type Status = 'done' | 'started' | 'new';
 
 export default function LearnPage() {
   const [progressMap, setProgressMap] = React.useState<Record<string, ModuleProgress>>(
     () => loadProgress().moduleProgress,
   );
+  const statusOf = (id: string): Status =>
+    progressMap[id]?.completedAt ? 'done' : progressMap[id]?.startedAt ? 'started' : 'new';
 
-  const completedCases = CASE_STUDIES.filter((mod) => progressMap[mod.id]?.completedAt).length;
-  const casesComplete = completedCases === CASE_STUDIES.length;
+  const all = [...FUNDAMENTAL_MODULES, ...CASE_STUDIES];
+  const doneCount = all.filter((m) => statusOf(m.id) === 'done').length;
+  const completedCases = CASE_STUDIES.filter((m) => statusOf(m.id) === 'done').length;
+  const next = all.find((m) => m.published && statusOf(m.id) !== 'done');
 
   return (
-    <main id="main-content" style={{ flex: 1, overflowY: 'auto', padding: '28px 32px 48px' }}>
-      {/* Header */}
-      <div style={{ marginBottom: 32 }}>
-        <p
-          style={{
-            fontSize: 12,
-            fontWeight: 650,
-            color: 'var(--primary)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.07em',
-            margin: '0 0 8px',
-          }}
-        >
-          Learning path
-        </p>
-        <h1
-          style={{
-            fontSize: 28,
-            fontWeight: 650,
-            letterSpacing: '-0.015em',
-            color: 'var(--text)',
-            margin: '0 0 10px',
-          }}
-        >
-          Learn Wardley Mapping
-        </h1>
-        <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0, maxWidth: '64ch' }}>
-          Learn the foundations in eight focused modules, then apply them in six progressive IT case
-          studies. You can skip ahead—progress is never a lock on product capability.
-        </p>
-      </div>
+    <main id="main-content" className="learn">
+      <header className="learn__header">
+        <div>
+          <p className="text-eyebrow">Learning path</p>
+          <h1>Learn Wardley Mapping</h1>
+        </div>
+        <div className="learn-progress" aria-label={`${doneCount} of ${all.length} completed`}>
+          <div className="learn-progress__bar" aria-hidden="true">
+            <span style={{ width: `${(doneCount / all.length) * 100}%` }} />
+          </div>
+          <span className="learn-progress__text">
+            {doneCount} / {all.length} done
+          </span>
+          {next && (
+            <Link to={`/learn/${next.id}`} className="btn btn--primary">
+              {doneCount === 0 ? 'Start' : 'Continue'}: {next.title}
+            </Link>
+          )}
+        </div>
+      </header>
 
-      <section aria-labelledby="fundamentals-heading" style={{ maxWidth: 720 }}>
-        <h2
-          id="fundamentals-heading"
-          style={{ fontSize: 20, fontWeight: 650, color: 'var(--text)', margin: '0 0 6px' }}
-        >
+      <section aria-labelledby="fundamentals-heading" className="learn-section">
+        <h2 id="fundamentals-heading">
+          <span className="learn-step" aria-hidden="true">
+            1
+          </span>{' '}
           Foundations
         </h2>
-        <p
-          style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 16px', lineHeight: 1.5 }}
-        >
-          Learn the vocabulary and mechanics before applying them to complete situations.
-        </p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {FUNDAMENTAL_MODULES.map((mod) => {
-            const mp = progressMap[mod.id];
-            return (
-              <ModuleCard
-                key={mod.id}
-                module={mod}
-                locked={!mod.published}
-                started={!!mp?.startedAt}
-                done={!!mp?.completedAt}
-              />
-            );
-          })}
-        </div>
+        <ol className="learn-grid">
+          {FUNDAMENTAL_MODULES.map((mod) => (
+            <ModuleTile
+              key={mod.id}
+              module={mod}
+              status={statusOf(mod.id)}
+              label={`Module ${mod.index}`}
+            />
+          ))}
+        </ol>
       </section>
 
-      <section aria-labelledby="case-studies-heading" style={{ marginTop: 44, maxWidth: 1080 }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'space-between',
-            gap: 16,
-            flexWrap: 'wrap',
-            marginBottom: 16,
-          }}
-        >
-          <div>
-            <p
-              style={{
-                fontSize: 12,
-                fontWeight: 650,
-                color: 'var(--primary)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.07em',
-                margin: '0 0 6px',
-              }}
-            >
-              Applied tutorial
-            </p>
-            <h2
-              id="case-studies-heading"
-              style={{ fontSize: 20, fontWeight: 650, color: 'var(--text)', margin: '0 0 6px' }}
-            >
-              Six IT industry case studies
-            </h2>
-            <p
-              style={{
-                fontSize: 13,
-                color: 'var(--text-muted)',
-                margin: 0,
-                maxWidth: '68ch',
-                lineHeight: 1.5,
-              }}
-            >
-              Work from guided value chains to an independent security-response capstone. Each case
-              removes a little more scaffolding.
-            </p>
-          </div>
+      <section aria-labelledby="case-studies-heading" className="learn-section">
+        <div className="learn-section__bar">
+          <h2 id="case-studies-heading">
+            <span className="learn-step" aria-hidden="true">
+              2
+            </span>{' '}
+            Six IT industry case studies
+          </h2>
           <span
             role="status"
-            style={{
-              fontSize: 13,
-              fontWeight: 600,
-              color: casesComplete ? 'var(--success)' : 'var(--text-muted)',
-            }}
+            className={`learn-chip${completedCases === CASE_STUDIES.length ? ' learn-chip--done' : ''}`}
           >
             {completedCases} of {CASE_STUDIES.length} completed
           </span>
         </div>
-
-        <ol
-          style={{
-            listStyle: 'none',
-            margin: 0,
-            padding: 0,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
-            gap: 16,
-          }}
-        >
-          {CASE_STUDIES.map((mod) => {
-            const mp = progressMap[mod.id];
-            return (
-              <CaseStudyCard
-                key={mod.id}
-                module={mod}
-                started={!!mp?.startedAt}
-                done={!!mp?.completedAt}
-              />
-            );
-          })}
+        <ol className="learn-grid">
+          {CASE_STUDIES.map((mod) => (
+            <ModuleTile
+              key={mod.id}
+              module={mod}
+              status={statusOf(mod.id)}
+              label={`Case study ${mod.caseStudy!.number}`}
+            />
+          ))}
         </ol>
+      </section>
 
-        <div
-          style={{
-            marginTop: 16,
-            padding: '16px 18px',
-            border: `1px solid ${casesComplete ? 'var(--success)' : 'var(--border)'}`,
-            borderRadius: 10,
-            background: casesComplete ? 'var(--success-soft)' : 'var(--bg-elevated)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 16,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div>
-            <h3 style={{ fontSize: 15, fontWeight: 650, color: 'var(--text)', margin: '0 0 4px' }}>
-              {casesComplete
-                ? 'Ready to map your own situation'
-                : 'Your independent mapping milestone'}
-            </h3>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-              {casesComplete
-                ? 'You completed the six-case tutorial. Start with a real user, a real need, and a deliberately narrow scope.'
-                : 'Complete the capstone without a starter map, then use the same process on a real situation from your work.'}
-            </p>
-          </div>
-          {casesComplete && (
-            <Link to="/maps" className="btn" style={{ textDecoration: 'none' }}>
-              <Map size={14} /> Create your own map <ArrowRight size={13} />
-            </Link>
-          )}
-        </div>
+      <section aria-labelledby="own-heading" className="learn-section learn-own">
+        <h2 id="own-heading">
+          <span className="learn-step" aria-hidden="true">
+            3
+          </span>{' '}
+          Map your own situation
+        </h2>
+        <Link to="/maps/new" className="btn">
+          <MapIcon size={14} aria-hidden="true" /> Create your own map
+        </Link>
       </section>
 
       <ProgressControls onReset={() => setProgressMap({})} />
 
-      {/* Attribution */}
-      <p style={{ marginTop: 40, fontSize: 12, color: 'var(--text-subtle)', maxWidth: '64ch' }}>
-        Content based on Simon Wardley&apos;s open work. This learning path is not affiliated with
-        or endorsed by Simon Wardley. For the primary source, read{' '}
-        <a
-          href="https://medium.com/wardleymaps"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ color: 'var(--primary)' }}
-        >
-          Wardley Maps on Medium
+      <p className="learn-attribution">
+        Based on Simon Wardley&apos;s open work (CC BY-SA 4.0); not affiliated with or endorsed by
+        him.{' '}
+        <a href="https://medium.com/wardleymaps" target="_blank" rel="noopener noreferrer">
+          Primary source
         </a>
-        .
       </p>
     </main>
   );
 }
 
-function CaseStudyCard({
+function ModuleTile({
   module: mod,
-  started,
-  done,
+  status,
+  label,
 }: {
   module: LearningModule;
-  started: boolean;
-  done: boolean;
+  status: Status;
+  label: string;
 }) {
-  const detail = mod.caseStudy!;
+  const example = mod.examples[0];
+  const cs = mod.caseStudy;
+  const body = (
+    <>
+      <div className="learn-tile__thumb">
+        {example ? <MapPreview source={example.owmSource} labels={false} compact /> : null}
+      </div>
+      <span className="learn-tile__kicker">{label}</span>{' '}
+      <h3 className="learn-tile__title">{mod.title}</h3>
+      {/* After the title in reading order, drawn over the thumbnail */}
+      {status === 'done' && (
+        <span className="learn-tile__badge">
+          <CheckCircle size={14} aria-hidden="true" /> Completed
+        </span>
+      )}
+      {status === 'started' && (
+        <span className="learn-tile__badge learn-tile__badge--started">In progress</span>
+      )}
+      {cs && ' '}
+      {cs && (
+        <span className="learn-tile__meta">
+          <span
+            className={`learn-tile__guidance learn-tile__guidance--${cs.guidance.toLowerCase()}`}
+          >
+            {cs.guidance}
+          </span>{' '}
+          <span className="learn-tile__time">
+            <Clock3 size={11} aria-hidden="true" /> {cs.estimatedMinutes} min
+          </span>
+        </span>
+      )}
+    </>
+  );
   return (
-    <li>
-      <Link
-        to={`/learn/${mod.id}`}
-        aria-label={`Case study ${detail.number}: ${mod.title}`}
-        style={{
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
-          padding: 18,
-          borderRadius: 10,
-          border: `1px solid ${done ? 'var(--success)' : 'var(--border)'}`,
-          background: done ? 'var(--success-soft)' : 'var(--bg-elevated)',
-          boxShadow: 'var(--shadow-sm)',
-          color: 'var(--text)',
-          textDecoration: 'none',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-          }}
+    <li className="learn-tile" data-status={status}>
+      {mod.published ? (
+        <Link
+          to={`/learn/${mod.id}`}
+          className="learn-tile__link"
+          // The visible text in reading order, with a colon after "Module 1" / "Case study 1"
+          aria-label={[
+            `${label}:`,
+            mod.title,
+            status === 'done' ? 'Completed' : status === 'started' ? 'In progress' : '',
+            cs ? `${cs.guidance} ${cs.estimatedMinutes} min` : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          title={mod.tagline}
         >
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 650,
-              color: 'var(--primary)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-            }}
-          >
-            Case study {detail.number}
-          </span>
-          {done ? (
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                fontSize: 11,
-                fontWeight: 650,
-                color: 'var(--success)',
-              }}
-            >
-              <CheckCircle size={13} /> Completed
-            </span>
-          ) : started ? (
-            <span style={{ fontSize: 11, fontWeight: 650, color: 'var(--primary)' }}>
-              In progress
-            </span>
-          ) : null}
+          {body}
+        </Link>
+      ) : (
+        <div className="learn-tile__link learn-tile__link--locked" aria-disabled="true">
+          {body}
+          <span className="learn-tile__soon">Soon</span>
         </div>
-        <h3 style={{ fontSize: 16, fontWeight: 650, margin: 0, color: 'var(--text)' }}>
-          {mod.title}
-        </h3>
-        <p
-          style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5, margin: 0, flex: 1 }}
-        >
-          {mod.tagline}
-        </p>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            fontSize: 12,
-            color: 'var(--text-subtle)',
-          }}
-        >
-          <span
-            style={{
-              padding: '2px 7px',
-              borderRadius: 999,
-              background:
-                detail.guidance === 'Independent' ? 'var(--accent-soft)' : 'var(--primary-soft)',
-              color: 'var(--text)',
-            }}
-          >
-            {detail.guidance}
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <Clock3 size={12} /> {detail.estimatedMinutes} min
-          </span>
-          <ChevronRight size={14} style={{ marginLeft: 'auto' }} />
-        </div>
-      </Link>
+      )}
     </li>
   );
 }
 
-function ModuleCard({
-  module: mod,
-  locked,
-  started,
-  done,
-}: {
-  module: LearningModule;
-  locked: boolean;
-  started: boolean;
-  done: boolean;
-}) {
-  const statusColor = done
-    ? 'var(--success)'
-    : started
-      ? 'var(--primary)'
-      : locked
-        ? 'var(--text-subtle)'
-        : 'var(--text-muted)';
-
-  const inner = (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 16,
-        padding: '14px 16px',
-        borderRadius: 10,
-        border: `1px solid ${done ? 'var(--success)' : 'var(--border)'}`,
-        background: done ? 'var(--success-soft)' : locked ? 'var(--bg)' : 'var(--bg-elevated)',
-        boxShadow: locked ? 'none' : 'var(--shadow-sm)',
-        opacity: locked ? 0.55 : 1,
-        transition: 'border-color 120ms, box-shadow 120ms',
-        cursor: locked ? 'not-allowed' : 'pointer',
-        textDecoration: 'none',
-      }}
-    >
-      {/* Index badge */}
-      <div
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: '50%',
-          border: `2px solid ${statusColor}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-          background: done ? 'var(--success-soft)' : 'transparent',
-        }}
-      >
-        {done ? (
-          <CheckCircle size={18} color="var(--success)" aria-hidden="true" />
-        ) : locked ? (
-          <Lock size={15} color="var(--text-subtle)" />
-        ) : (
-          <span style={{ fontSize: 14, fontWeight: 650, color: statusColor }}>{mod.index}</span>
-        )}
-      </div>
-
-      {/* Text */}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{mod.title}</span>
-          {!mod.published && (
-            <span
-              style={{
-                fontSize: 10,
-                fontWeight: 650,
-                color: 'var(--text-subtle)',
-                background: 'var(--bg)',
-                border: '1px solid var(--border)',
-                borderRadius: 4,
-                padding: '1px 6px',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-              }}
-            >
-              Soon
-            </span>
-          )}
-          {started && !done && (
-            <span
-              style={{
-                fontSize: 10,
-                fontWeight: 650,
-                color: 'var(--primary)',
-                background: 'var(--primary-soft)',
-                borderRadius: 4,
-                padding: '1px 6px',
-              }}
-            >
-              In progress
-            </span>
-          )}
-          {done && (
-            <span
-              style={{
-                fontSize: 10,
-                fontWeight: 650,
-                color: 'var(--success)',
-                background: 'var(--success-soft)',
-                borderRadius: 4,
-                padding: '1px 6px',
-              }}
-            >
-              Completed
-            </span>
-          )}
-        </div>
-        <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.4 }}>
-          {mod.tagline}
-        </p>
-      </div>
-
-      {/* Arrow */}
-      {!locked && <ChevronRight size={16} color="var(--text-subtle)" style={{ flexShrink: 0 }} />}
-    </div>
-  );
-
-  if (locked) return inner;
-
-  return (
-    <Link to={`/learn/${mod.id}`} style={{ textDecoration: 'none', display: 'block' }}>
-      {inner}
-    </Link>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Section 9.3: progress can be exported or reset; it never touches map data
-// ---------------------------------------------------------------------------
-
 function ProgressControls({ onReset }: { onReset: () => void }) {
   const [confirming, setConfirming] = React.useState(false);
   const [status, setStatus] = React.useState('');
@@ -470,65 +214,31 @@ function ProgressControls({ onReset }: { onReset: () => void }) {
     resetAllProgress();
     clearAllPracticeMaps();
     setConfirming(false);
-    setStatus(
-      'All learning progress and practice maps were reset. Your saved maps were not changed.',
-    );
+    setStatus('Learning progress and practice maps were reset. Your maps were not changed.');
     onReset();
   };
 
-  const button: React.CSSProperties = {
-    height: 34,
-    padding: '0 12px',
-    borderRadius: 6,
-    border: '1px solid var(--border)',
-    background: 'var(--bg-elevated)',
-    color: 'var(--text)',
-    cursor: 'pointer',
-    fontSize: 13,
-    fontWeight: 550,
-  };
-
   return (
-    <section aria-labelledby="progress-controls-heading" style={{ marginTop: 32, maxWidth: 720 }}>
-      <h2
-        id="progress-controls-heading"
-        style={{ fontSize: 15, fontWeight: 650, color: 'var(--text)', margin: '0 0 8px' }}
-      >
-        Your progress
-      </h2>
-      <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 12px' }}>
-        Progress is stored only in this browser and is kept separate from your maps.
-      </p>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <button type="button" onClick={exportProgress} style={button}>
-          Export progress
-        </button>
-        {confirming ? (
-          <>
-            <span style={{ fontSize: 13, color: 'var(--text)' }}>
-              Reset all modules and practice maps?
-            </span>
-            <button
-              type="button"
-              onClick={reset}
-              style={{ ...button, borderColor: 'var(--error)', color: 'var(--error)' }}
-            >
-              Yes, reset
-            </button>
-            <button type="button" onClick={() => setConfirming(false)} style={button}>
-              Cancel
-            </button>
-          </>
-        ) : (
-          <button type="button" onClick={() => setConfirming(true)} style={button}>
-            Reset progress…
+    <section aria-label="Your progress" className="learn-controls">
+      <button type="button" className="btn" onClick={exportProgress}>
+        <Download size={14} aria-hidden="true" /> Export progress
+      </button>
+      {confirming ? (
+        <>
+          <span>Reset all modules and practice maps?</span>
+          <button type="button" className="btn btn--danger" onClick={reset}>
+            Yes, reset
           </button>
-        )}
-      </div>
-      <p
-        role="status"
-        style={{ fontSize: 12, color: 'var(--text-subtle)', minHeight: 18, margin: '8px 0 0' }}
-      >
+          <button type="button" className="btn" onClick={() => setConfirming(false)}>
+            Cancel
+          </button>
+        </>
+      ) : (
+        <button type="button" className="btn" onClick={() => setConfirming(true)}>
+          <RotateCcw size={14} aria-hidden="true" /> Reset progress…
+        </button>
+      )}
+      <p role="status" className="learn-controls__status">
         {status}
       </p>
     </section>

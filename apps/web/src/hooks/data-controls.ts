@@ -86,3 +86,22 @@ export function deleteAllData(options: { includePreferences?: boolean } = {}): v
   for (const key of Object.values(DATA_KEYS)) s.removeItem(key);
   if (options.includePreferences) for (const key of PREFERENCE_KEYS) s.removeItem(key);
 }
+
+/**
+ * "Clear projects": every map with its versions, drafts, scenarios and decision records.
+ * Learning progress, practice maps and preferences are kept. The maps key is set to an empty
+ * store rather than removed, so the one-time legacy migration does not bring old maps back.
+ */
+export function clearAllProjects(): void {
+  const s = storage();
+  if (!s) return;
+  s.setItem(DATA_KEYS.maps, '{}');
+  for (const key of [
+    DATA_KEYS.drafts,
+    DATA_KEYS.scenarios,
+    DATA_KEYS.decisions,
+    DATA_KEYS.suppressedRules,
+  ]) {
+    s.removeItem(key);
+  }
+}

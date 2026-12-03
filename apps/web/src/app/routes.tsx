@@ -1,23 +1,25 @@
 import { lazy, Suspense, type ReactElement } from 'react';
-import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router-dom';
+import {
+  createBrowserRouter,
+  createMemoryRouter,
+  Navigate,
+  type RouteObject,
+} from 'react-router-dom';
 
 import { RouteError } from '@/app/RouteError';
 import AppShell from '@/components/shell/AppShell';
 
 // Every page is its own chunk: the shell loads first, a page's code only when it is opened.
 const HomePage = lazy(() => import('@/pages/HomePage'));
-const MapsPage = lazy(() => import('@/pages/MapsPage'));
+const OpenEditorPage = lazy(() => import('@/pages/OpenEditorPage'));
 const MapEditorPage = lazy(() => import('@/pages/MapEditorPage'));
 const MapHistoryPage = lazy(() => import('@/pages/MapHistoryPage'));
 const MapScenariosPage = lazy(() => import('@/pages/MapScenariosPage'));
 const ScenarioPage = lazy(() => import('@/pages/ScenarioPage'));
-const ScenariosIndexPage = lazy(() => import('@/pages/ScenariosIndexPage'));
 const LearnPage = lazy(() => import('@/pages/LearnPage'));
 const LearnModulePage = lazy(() => import('@/pages/LearnModulePage'));
 const ChallengesPage = lazy(() => import('@/pages/ChallengesPage'));
 const ReferencePage = lazy(() => import('@/pages/ReferencePage'));
-const HelpPage = lazy(() => import('@/pages/HelpPage'));
-const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
 function RouteLoading() {
@@ -43,18 +45,19 @@ export const routes: RouteObject[] = [
     element: <AppShell />,
     children: [
       child('/', <HomePage />),
-      child('/maps', <MapsPage />),
+      child('/editor', <OpenEditorPage />),
       child('/maps/:mapId', <MapEditorPage />),
       child('/maps/:mapId/history', <MapHistoryPage />),
       child('/maps/:mapId/scenarios', <MapScenariosPage />),
       child('/maps/:mapId/scenarios/:scenarioId', <ScenarioPage />),
-      child('/scenarios', <ScenariosIndexPage />),
       child('/learn', <LearnPage />),
       child('/learn/challenges', <ChallengesPage />),
       child('/learn/:moduleId', <LearnModulePage />),
       child('/reference', <ReferencePage />),
-      child('/help', <HelpPage />),
-      child('/settings', <SettingsPage />),
+      // Retired pages: old links land on Home
+      ...['/maps', '/scenarios', '/help', '/settings'].map((p) =>
+        child(p, <Navigate to="/" replace />),
+      ),
       child('/*', <NotFoundPage />),
     ],
   },

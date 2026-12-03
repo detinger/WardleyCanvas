@@ -174,11 +174,11 @@ test('overview — light desktop, hover and keyboard focus', async ({ page }) =>
   await expect(page).toHaveScreenshot('overview-light-1440.png');
 });
 
-test('map collection — dark 1100px layout', async ({ page }) => {
+test('home with recent maps — dark 1100px layout', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 900 });
   await installState(page, { theme: 'dark', maps: [teaMap, analysisMap] });
-  await page.goto('/maps');
-  await expect(page.getByRole('heading', { name: 'Maps' })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Recent maps/ })).toBeVisible();
   await settle(page, 'dark');
   await page
     .getByRole('link', { name: /Tea Shop/ })

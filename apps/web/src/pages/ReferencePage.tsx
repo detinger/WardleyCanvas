@@ -10,6 +10,15 @@ import {
 } from '@wardley-canvas/core/analysis/gameplay-catalog';
 import { WARDLEY_CATALOG_PROVENANCE } from '@wardley-canvas/core/analysis/catalog-meta';
 import { DEFAULT_EVOLUTION_LABELS } from '@wardley-canvas/core/domain/types';
+import { MapPreview } from '@/components/map/MapPreview';
+import {
+  ANATOMY_SKETCH,
+  CLIMATE_SKETCHES,
+  GAMEPLAY_SKETCHES,
+  NOTATION_SKETCHES,
+  STAGE_SKETCH,
+} from '@/features/reference/illustrations';
+import '@/features/reference/reference.css';
 
 const NOTATION: [string, string, string][] = [
   [
@@ -79,7 +88,17 @@ const STAGES: [string, string][] = [
   ],
 ];
 
+const ANATOMY_LEGEND: [string, string][] = [
+  ['Anchor (diamond):', 'who has the need, at the top.'],
+  ['Lines:', 'dependencies — what each thing needs to work.'],
+  ['Up–down:', 'visibility to the user, from visible to invisible.'],
+  ['Left–right:', 'evolution, from genesis to commodity.'],
+  ['Dashed arrow:', 'an expected movement (the kettle becoming electric).'],
+  ['Dashed ring:', 'inertia — resistance to that movement.'],
+];
+
 const INDEX = [
+  { id: 'anatomy', label: 'Anatomy of a map' },
   { id: 'notation', label: 'Notation' },
   { id: 'evolution', label: 'Evolution stages' },
   { id: 'climate', label: `Climatic patterns (${CLIMATE_CATALOG.length})` },
@@ -93,7 +112,7 @@ export default function ReferencePage() {
     <PageLayout
       eyebrow="Learn"
       title="Reference"
-      intro="Notation, evolution and the catalogs used by the analysis layers. Catalog entries are definitions; assessments on your maps are your own assertions."
+      intro="Every idea with a small example map. Open a card for the detail."
     >
       <div className="reference">
         <nav aria-label="Reference contents" className="reference__index">
@@ -106,46 +125,63 @@ export default function ReferencePage() {
           </ul>
         </nav>
         <article className="reference__article">
+          <section id="anatomy" aria-labelledby="anatomy-h">
+            <h2 id="anatomy-h">Anatomy of a map</h2>
+            <div className="ref-anatomy">
+              <figure className="ref-figure">
+                <MapPreview
+                  source={ANATOMY_SKETCH}
+                  stageLabels
+                  highlight={['Customer']}
+                  title="Example map: a tea shop customer and the value chain beneath them"
+                />
+              </figure>
+              <ol className="ref-legend">
+                {ANATOMY_LEGEND.map(([term, text]) => (
+                  <li key={term}>
+                    <strong>{term}</strong> {text}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+
           <section id="notation" aria-labelledby="notation-h">
             <h2 id="notation-h">Notation</h2>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Element</th>
-                    <th scope="col">Maps-as-code</th>
-                    <th scope="col">Meaning</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {NOTATION.map(([name, code, meaning]) => (
-                    <tr key={name}>
-                      <th scope="row">{name}</th>
-                      <td>
-                        <code>{code}</code>
-                      </td>
-                      <td>{meaning}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ul className="ref-grid">
+              {NOTATION.map(([name, code, meaning]) => {
+                const sketch = NOTATION_SKETCHES[name];
+                return (
+                  <li key={name} className="ref-card">
+                    {sketch && (
+                      <MapPreview source={sketch.source} highlight={sketch.highlight} compact />
+                    )}
+                    <h3>{name}</h3>
+                    <code>{code}</code>
+                    <p>{meaning}</p>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
 
           <section id="evolution" aria-labelledby="evolution-h">
             <h2 id="evolution-h">Evolution stages</h2>
-            <p>
-              The horizontal axis describes how mature and widespread a component is in the market,
-              left to right. Positions are judgements, not measurements, and never a timeline.
-            </p>
-            <dl>
-              {STAGES.map(([stage, text]) => (
-                <div key={stage}>
-                  <dt>{stage}</dt>
-                  <dd>{text}</dd>
-                </div>
+            <figure className="ref-figure">
+              <MapPreview
+                source={STAGE_SKETCH}
+                stageLabels
+                title="One example component in each evolution stage, from genesis to commodity"
+              />
+            </figure>
+            <ol className="ref-stages">
+              {STAGES.map(([stage, text], i) => (
+                <li key={stage} data-stage={i}>
+                  <strong>{stage}</strong>
+                  <span>{text}</span>
+                </li>
               ))}
-            </dl>
+            </ol>
           </section>
 
           <section id="climate" aria-labelledby="climate-h">
@@ -154,23 +190,30 @@ export default function ReferencePage() {
             {CLIMATE_CATEGORIES.map((cat) => (
               <div key={cat}>
                 <h3 style={{ textTransform: 'capitalize' }}>{cat}</h3>
-                {CLIMATE_CATALOG.filter((e) => e.category === cat).map((e) => (
-                  <div key={e.id} className="ref-entry">
-                    <h4>
-                      {e.shortTitle}{' '}
-                      <span className="ref-id">
-                        {e.id} · v{e.version}
-                      </span>
-                    </h4>
-                    <p>{e.description}</p>
-                    <p className="ref-label">Questions to ask</p>
-                    <ul>
-                      {e.assessmentPrompts.map((p) => (
-                        <li key={p}>{p}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                <ul className="ref-grid">
+                  {CLIMATE_CATALOG.filter((e) => e.category === cat).map((e) => {
+                    const sketch = CLIMATE_SKETCHES[e.id];
+                    return (
+                      <li key={e.id} className="ref-card">
+                        {sketch && (
+                          <MapPreview source={sketch.source} highlight={sketch.highlight} compact />
+                        )}
+                        <h4>
+                          {e.shortTitle} <span className="ref-id">{e.id}</span>
+                        </h4>
+                        <p>{e.description}</p>
+                        <details>
+                          <summary>Questions to ask</summary>
+                          <ul>
+                            {e.assessmentPrompts.map((q) => (
+                              <li key={q}>{q}</li>
+                            ))}
+                          </ul>
+                        </details>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             ))}
           </section>
@@ -184,31 +227,33 @@ export default function ReferencePage() {
             {DOCTRINE_PHASES.map((ph) => (
               <div key={ph.phase}>
                 <h3>
-                  Phase {ph.phase}: {ph.label}
+                  <span className="ref-phase">{ph.phase}</span> {ph.label}
                 </h3>
-                {DOCTRINE_CATALOG.filter((e) => e.phase === ph.phase).map((e) => (
-                  <div key={e.id} className="ref-entry">
-                    <h4>
-                      {e.shortTitle}{' '}
-                      <span className="ref-id">
-                        {e.id} · {e.category}
-                      </span>
-                    </h4>
-                    <p>{e.definition}</p>
-                    <p className="ref-label">In practice when</p>
-                    <ul>
-                      {e.observableSignals.map((x) => (
-                        <li key={x}>{x}</li>
-                      ))}
-                    </ul>
-                    <p className="ref-label">Absent when</p>
-                    <ul>
-                      {e.counterSignals.map((x) => (
-                        <li key={x}>{x}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                <ul className="ref-grid ref-grid--text">
+                  {DOCTRINE_CATALOG.filter((e) => e.phase === ph.phase).map((e) => (
+                    <li key={e.id} className="ref-card">
+                      <h4>
+                        {e.shortTitle} <span className="ref-id">{e.category}</span>
+                      </h4>
+                      <p>{e.definition}</p>
+                      <details>
+                        <summary>Signals</summary>
+                        <p className="ref-label">In practice when</p>
+                        <ul>
+                          {e.observableSignals.map((x) => (
+                            <li key={x}>{x}</li>
+                          ))}
+                        </ul>
+                        <p className="ref-label">Absent when</p>
+                        <ul>
+                          {e.counterSignals.map((x) => (
+                            <li key={x}>{x}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ))}
           </section>
@@ -225,49 +270,61 @@ export default function ReferencePage() {
               return (
                 <div key={cat.id}>
                   <h3>{cat.label}</h3>
-                  {entries.map((e) => (
-                    <div key={e.id} className="ref-entry">
-                      <h4>
-                        {e.shortTitle}{' '}
-                        <span className="ref-id">
-                          {e.id} · v{e.version}
-                        </span>
-                      </h4>
-                      <p>{e.description}</p>
-                      <p>
-                        <strong>Intended effect:</strong> {e.intendedEffect}
-                      </p>
-                      {e.caution && (
-                        <p role="note" className="ref-caution">
-                          <strong>Caution:</strong> {e.caution}
-                        </p>
-                      )}
-                      <p className="ref-label">Prerequisites</p>
-                      <ul>
-                        {e.prerequisites.map((x) => (
-                          <li key={x}>{x}</li>
-                        ))}
-                      </ul>
-                      <p className="ref-label">Risks</p>
-                      <ul>
-                        {e.risks.map((x) => (
-                          <li key={x}>{x}</li>
-                        ))}
-                      </ul>
-                      <p className="ref-label">Counterplays</p>
-                      <ul>
-                        {e.counterplays.map((x) => (
-                          <li key={x}>{x}</li>
-                        ))}
-                      </ul>
-                      <p className="ref-label">Ethical and legal review</p>
-                      <ul>
-                        {e.ethicalReviewPrompts.map((x) => (
-                          <li key={x}>{x}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
+                  <ul className="ref-grid">
+                    {entries.map((e) => {
+                      const sketch = GAMEPLAY_SKETCHES[e.id];
+                      return (
+                        <li key={e.id} className="ref-card">
+                          {sketch && (
+                            <MapPreview
+                              source={sketch.source}
+                              highlight={sketch.highlight}
+                              compact
+                            />
+                          )}
+                          <h4>
+                            {e.shortTitle} <span className="ref-id">{e.id}</span>
+                          </h4>
+                          <p>{e.description}</p>
+                          <p>
+                            <strong>Intended effect:</strong> {e.intendedEffect}
+                          </p>
+                          {e.caution && (
+                            <p role="note" className="ref-caution">
+                              <strong>Caution:</strong> {e.caution}
+                            </p>
+                          )}
+                          <details>
+                            <summary>Prerequisites, risks and review</summary>
+                            <p className="ref-label">Prerequisites</p>
+                            <ul>
+                              {e.prerequisites.map((x) => (
+                                <li key={x}>{x}</li>
+                              ))}
+                            </ul>
+                            <p className="ref-label">Risks</p>
+                            <ul>
+                              {e.risks.map((x) => (
+                                <li key={x}>{x}</li>
+                              ))}
+                            </ul>
+                            <p className="ref-label">Counterplays</p>
+                            <ul>
+                              {e.counterplays.map((x) => (
+                                <li key={x}>{x}</li>
+                              ))}
+                            </ul>
+                            <p className="ref-label">Ethical and legal review</p>
+                            <ul>
+                              {e.ethicalReviewPrompts.map((x) => (
+                                <li key={x}>{x}</li>
+                              ))}
+                            </ul>
+                          </details>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
               );
             })}

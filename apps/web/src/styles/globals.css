@@ -532,7 +532,7 @@ next-dev-indicator {
     border-bottom: none !important;
     padding: 0 8px !important;
   }
-  .nav-sidebar__brand button {
+  .nav-sidebar__toggle {
     display: none !important;
   }
   .nav-sidebar__nav,
@@ -932,4 +932,26 @@ kbd {
 .prose-wardley a {
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* Icon buttons at the foot of the sidebar (theme, collapse) */
+.nav-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.nav-icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.nav-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }

@@ -1,387 +1,199 @@
-// Section 3.2: Overview / home page.
-// Shows recent maps, quick-start actions, and learning progress.
+// Home: the main links and every saved map ("Recent maps", newest first) as a visual card, with per-project delete and
+// "Clear projects".
 
 import { Link, useNavigate } from 'react-router-dom';
 import * as React from 'react';
+import {
+  ArrowRight,
+  BookOpen,
+  Clock,
+  GraduationCap,
+  Map as MapIcon,
+  Plus,
+  Trash2,
+  Trophy,
+} from 'lucide-react';
 
-import { Map, Plus, Clock, ArrowRight } from 'lucide-react';
-import { listMaps, createMap, useMigrationEffect } from '@/hooks/use-persistence';
-import { type MapSummary } from '@wardley-canvas/core/domain/types';
+import { createMap, deleteMap, loadAllMaps, useMigrationEffect } from '@/hooks/use-persistence';
+import { clearAllProjects } from '@/hooks/data-controls';
+import { type WardleyMap } from '@wardley-canvas/core/domain/types';
+import { MapPreview } from '@/components/map/MapPreview';
+import './home.css';
 
 export default function HomePage() {
   useMigrationEffect();
   const navigate = useNavigate();
-  // null until loaded
-  const [loadedMaps, setLoadedMaps] = React.useState<MapSummary[] | null>(null);
+  // null until read: storage is read after useMigrationEffect has run, so migrated maps show
+  const [maps, setMaps] = React.useState<WardleyMap[] | null>(null);
+  const [confirmingClear, setConfirmingClear] = React.useState(false);
+  const [status, setStatus] = React.useState('');
 
+  const refresh = React.useCallback(() => setMaps(loadAllMaps()), []);
   React.useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- must read storage after useMigrationEffect has run, so migrated legacy maps are listed
-    setLoadedMaps(listMaps().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
-  }, []);
-  const isClient = loadedMaps !== null;
-  const maps = loadedMaps ?? [];
+    refresh();
+  }, [refresh]);
 
-  const handleCreateMap = () => {
-    const newMap = createMap('Untitled Map');
-    void navigate(`/maps/${newMap.id}`);
+  const newMap = () => {
+    const map = createMap('Untitled Map');
+    void navigate(`/maps/${map.id}`);
   };
 
-  const recent = maps.slice(0, 6);
+  const removeOne = (map: WardleyMap) => {
+    if (!confirm(`Delete "${map.title}"? This cannot be undone.`)) return;
+    deleteMap(map.id);
+    setStatus(`Deleted "${map.title}".`);
+    refresh();
+  };
+
+  const clearAll = () => {
+    clearAllProjects();
+    setConfirmingClear(false);
+    setStatus('All maps were deleted. Learning progress was kept.');
+    refresh();
+  };
+
+  const latest = maps?.[0];
 
   return (
-    <main id="main-content" style={{ flex: 1, overflowY: 'auto', padding: '28px 32px 48px' }}>
-      {/* Hero */}
-      <div style={{ marginBottom: 40 }}>
-        <p className="text-eyebrow" style={{ marginBottom: 8 }}>
-          Wardley Canvas
-        </p>
-        <h1
-          style={{
-            fontSize: 32,
-            fontWeight: 650,
-            color: 'var(--text)',
-            letterSpacing: '-0.02em',
-            margin: '0 0 12px',
-            maxWidth: '72ch',
-          }}
-        >
-          Map, understand, and act on your strategic landscape
-        </h1>
-        <p
-          style={{
-            fontSize: 15,
-            color: 'var(--text-muted)',
-            margin: '0 0 24px',
-            maxWidth: '72ch',
-          }}
-        >
-          Create Wardley Maps to visualize your value chain, identify strategic patterns, and reason
-          about possible futures — without pretending the map is a forecast.
-        </p>
+    <main id="main-content" className="home">
+      <header className="home__header">
+        <p className="text-eyebrow">Wardley Canvas</p>
+        <h1>Home</h1>
+      </header>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button
-            onClick={handleCreateMap}
-            style={{
-              height: 34,
-              padding: '0 16px',
-              borderRadius: 6,
-              background: 'var(--primary)',
-              color: 'var(--text-on-primary)',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: 14,
-              fontWeight: 550,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <Plus size={16} />
-            Create map
-          </button>
-          <Link
-            to="/maps"
-            style={{
-              height: 34,
-              padding: '0 16px',
-              borderRadius: 6,
-              background: 'var(--bg-elevated)',
-              color: 'var(--text)',
-              border: '1px solid var(--border)',
-              fontSize: 14,
-              fontWeight: 550,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              textDecoration: 'none',
-            }}
-          >
-            <Map size={16} />
-            My maps
-          </Link>
+      <nav aria-label="Main links" className="home-links">
+        <button type="button" className="home-link home-link--primary" onClick={newMap}>
+          <Plus size={20} aria-hidden="true" />
+          <span className="home-link__title">New map</span>
+          <span className="home-link__hint">Start on a blank canvas</span>
+        </button>
+        <Link className="home-link" to={latest ? `/maps/${latest.id}` : '/editor'}>
+          <MapIcon size={20} aria-hidden="true" />
+          <span className="home-link__title">Maps editor</span>
+          <span className="home-link__hint">
+            {latest ? `Continue “${latest.title}”` : 'Open the canvas'}
+          </span>
+        </Link>
+        <Link className="home-link" to="/learn">
+          <GraduationCap size={20} aria-hidden="true" />
+          <span className="home-link__title">Learning path</span>
+          <span className="home-link__hint">Modules and case studies</span>
+        </Link>
+        <Link className="home-link" to="/learn/challenges">
+          <Trophy size={20} aria-hidden="true" />
+          <span className="home-link__title">Challenges</span>
+          <span className="home-link__hint">Practise on real maps</span>
+        </Link>
+        <Link className="home-link" to="/reference">
+          <BookOpen size={20} aria-hidden="true" />
+          <span className="home-link__title">Reference</span>
+          <span className="home-link__hint">Notation at a glance</span>
+        </Link>
+      </nav>
+
+      <section aria-labelledby="projects-h" className="home-projects">
+        <div className="home-projects__bar">
+          <h2 id="projects-h">
+            Recent maps
+            {maps && maps.length > 0 ? <span className="home-count">{maps.length}</span> : null}
+          </h2>
+          {maps && maps.length > 0 && (
+            <div className="home-projects__actions">
+              {confirmingClear ? (
+                <div role="group" aria-label="Confirm clearing projects" className="home-confirm">
+                  <span>Delete all {maps.length} maps, with their versions and scenarios?</span>
+                  <button type="button" className="btn btn--danger" onClick={clearAll}>
+                    Yes, clear all
+                  </button>
+                  <button type="button" className="btn" onClick={() => setConfirmingClear(false)}>
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn--danger"
+                  onClick={() => setConfirmingClear(true)}
+                >
+                  <Trash2 size={14} aria-hidden="true" /> Clear projects…
+                </button>
+              )}
+            </div>
+          )}
         </div>
-      </div>
+        <p role="status" className="home-status">
+          {status}
+        </p>
 
-      {/* Recent maps */}
-      {isClient && recent.length > 0 && (
-        <section style={{ marginBottom: 40 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 16,
-            }}
-          >
-            <h2
-              style={{
-                fontSize: 20,
-                fontWeight: 650,
-                color: 'var(--text)',
-                margin: 0,
-                letterSpacing: '-0.01em',
-              }}
-            >
-              Recent maps
-            </h2>
-            <Link
-              to="/maps"
-              style={{
-                fontSize: 13,
-                color: 'var(--primary)',
-                textDecoration: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-              }}
-            >
-              View all <ArrowRight size={13} />
-            </Link>
+        {maps && maps.length === 0 && (
+          <div className="home-empty">
+            <MapPreview source={EMPTY_STATE_SOURCE} title="An example Wardley map" />
+            <div>
+              <h3>No maps yet</h3>
+              <p>Create a map to start exploring your value chain.</p>
+              <button type="button" className="btn btn--primary" onClick={newMap}>
+                <Plus size={14} aria-hidden="true" /> Create first map
+              </button>
+            </div>
           </div>
+        )}
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-              gap: 16,
-            }}
-          >
-            {recent.map((m) => (
-              <MapCard key={m.id} map={m} />
+        {maps && maps.length > 0 && (
+          <ul className="home-grid">
+            {maps.map((m) => (
+              <li key={m.id} className="project-card">
+                <Link to={`/maps/${m.id}`} className="project-card__link">
+                  <div className="project-card__thumb">
+                    {m.elements.length > 0 ? (
+                      <MapPreview map={m} labels={m.elements.length <= 10} compact />
+                    ) : (
+                      <span className="project-card__blank">Empty map</span>
+                    )}
+                  </div>
+                  <span className="project-card__title">{m.title}</span>
+                  <span className="project-card__meta">
+                    <Clock size={11} aria-hidden="true" /> {formatRelative(m.updatedAt)} ·{' '}
+                    {m.elements.length} elements
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  className="project-card__delete"
+                  aria-label={`Delete ${m.title}`}
+                  title="Delete map"
+                  onClick={() => removeOne(m)}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </li>
             ))}
-          </div>
-        </section>
-      )}
-
-      {isClient && maps.length === 0 && (
-        <section>
-          <EmptyMapState onCreate={handleCreateMap} />
-        </section>
-      )}
-
-      {/* Quick-start */}
-      <section>
-        <h2
-          style={{
-            fontSize: 20,
-            fontWeight: 650,
-            color: 'var(--text)',
-            marginBottom: 16,
-            letterSpacing: '-0.01em',
-          }}
-        >
-          What is a Wardley Map?
-        </h2>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-            gap: 16,
-          }}
-        >
-          {CONCEPT_CARDS.map((card) => (
-            <ConceptCard key={card.title} {...card} />
-          ))}
-        </div>
+            <li>
+              <button type="button" className="project-card project-card--new" onClick={newMap}>
+                <Plus size={22} aria-hidden="true" />
+                New map
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </li>
+          </ul>
+        )}
       </section>
     </main>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Map card
-// ---------------------------------------------------------------------------
-
-function MapCard({ map }: { map: MapSummary }) {
-  return (
-    <Link
-      to={`/maps/${map.id}`}
-      style={{
-        display: 'block',
-        padding: 18,
-        borderRadius: 10,
-        border: '1px solid var(--border)',
-        background: 'var(--bg-elevated)',
-        textDecoration: 'none',
-        boxShadow: 'var(--shadow-sm)',
-        transition: 'box-shadow 120ms, border-color 120ms',
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.boxShadow = 'var(--shadow)';
-        e.currentTarget.style.borderColor = 'var(--border-strong)';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-        e.currentTarget.style.borderColor = 'var(--border)';
-      }}
-    >
-      {/* Mini canvas preview placeholder */}
-      <div
-        style={{
-          height: 80,
-          borderRadius: 6,
-          background: 'var(--canvas-bg)',
-          border: '1px solid var(--border)',
-          marginBottom: 12,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Map size={24} style={{ color: 'var(--border-strong)' }} />
-      </div>
-
-      <div
-        style={{
-          fontSize: 14,
-          fontWeight: 550,
-          color: 'var(--text)',
-          marginBottom: 4,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {map.title}
-      </div>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          fontSize: 12,
-          color: 'var(--text-subtle)',
-        }}
-      >
-        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <Clock size={11} />
-          {formatRelative(map.updatedAt)}
-        </span>
-        <span>{map.elementCount} elements</span>
-        <span>rev {map.revision}</span>
-      </div>
-    </Link>
-  );
-}
-
-function EmptyMapState({ onCreate }: { onCreate: () => void }) {
-  return (
-    <div
-      style={{
-        padding: '36px 16px',
-        textAlign: 'center',
-        border: '2px dashed var(--border)',
-        borderRadius: 10,
-        maxWidth: 480,
-      }}
-    >
-      <Map size={36} style={{ color: 'var(--border-strong)', marginBottom: 12 }} />
-      <h3
-        style={{
-          fontSize: 16,
-          fontWeight: 650,
-          color: 'var(--text)',
-          margin: '0 0 8px',
-        }}
-      >
-        No maps yet
-      </h3>
-      <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 16px' }}>
-        Create your first Wardley Map to start exploring your value chain.
-      </p>
-      <button
-        onClick={onCreate}
-        style={{
-          height: 34,
-          padding: '0 16px',
-          borderRadius: 6,
-          background: 'var(--primary)',
-          color: 'var(--text-on-primary)',
-          border: 'none',
-          cursor: 'pointer',
-          fontSize: 13,
-          fontWeight: 550,
-        }}
-      >
-        Create first map
-      </button>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Concept cards
-// ---------------------------------------------------------------------------
-
-const CONCEPT_CARDS = [
-  {
-    title: 'Anchors and needs',
-    description:
-      'Start with who has a need. Anchors represent users or stakeholders at the top of the visible value chain.',
-    color: 'var(--primary-soft)',
-    textColor: 'var(--primary)',
-  },
-  {
-    title: 'Components and value chains',
-    description:
-      'Map the components needed to satisfy that need, from visible activities down to underlying infrastructure.',
-    color: 'var(--success-soft)',
-    textColor: 'var(--success)',
-  },
-  {
-    title: 'Evolution',
-    description:
-      'Position each component by how mature it is — from bespoke genesis through custom-built and product to commodity.',
-    color: 'var(--accent-soft)',
-    textColor: 'var(--accent)',
-  },
-  {
-    title: 'Strategic context',
-    description:
-      'Climatic patterns, doctrine, and gameplay help you reason about what to do — without implying a guaranteed outcome.',
-    color: 'var(--recommendation-soft)',
-    textColor: 'var(--recommendation)',
-  },
-];
-
-function ConceptCard({ title, description, color, textColor }: (typeof CONCEPT_CARDS)[0]) {
-  return (
-    <div
-      style={{
-        padding: 18,
-        borderRadius: 10,
-        border: '1px solid var(--border)',
-        background: 'var(--bg-elevated)',
-        boxShadow: 'var(--shadow-sm)',
-      }}
-    >
-      <div
-        style={{
-          display: 'inline-block',
-          padding: '3px 9px',
-          borderRadius: 999,
-          background: color,
-          // Section 4.6 chip: hue on border/background, text at full contrast
-          border: `1px solid ${textColor}`,
-          color: 'var(--text)',
-          fontSize: 12,
-          fontWeight: 650,
-          marginBottom: 10,
-        }}
-      >
-        {title}
-      </div>
-      <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>
-        {description}
-      </p>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
+const EMPTY_STATE_SOURCE = `anchor Customer [0.95, 0.15]
+component Cup of Tea [0.79, 0.61]
+component Tea [0.63, 0.81]
+component Hot Water [0.52, 0.80]
+component Kettle [0.43, 0.35]
+component Power [0.10, 0.70]
+Customer->Cup of Tea
+Cup of Tea->Tea
+Cup of Tea->Hot Water
+Hot Water->Kettle
+Kettle->Power
+evolve Kettle 0.62`;
 
 function formatRelative(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();

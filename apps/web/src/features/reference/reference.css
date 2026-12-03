@@ -1,0 +1,146 @@
+/* Reference: example maps beside short definitions; details stay folded until opened. */
+.ref-figure {
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--canvas-bg);
+  max-width: 760px;
+}
+.ref-anatomy {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);
+  gap: 20px;
+  align-items: center;
+}
+.ref-anatomy .ref-figure {
+  margin: 0;
+}
+.ref-legend {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.ref-legend strong {
+  color: var(--text);
+}
+
+.reference__article ul.ref-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.reference__article ul.ref-grid--text {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+.ref-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ref-card .map-preview {
+  margin-bottom: 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.reference__article .ref-card h3,
+.reference__article .ref-card h4 {
+  margin: 0;
+  font-size: 14px;
+}
+.ref-card p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.ref-card code {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-hover);
+  font-size: 12px;
+}
+.ref-card details {
+  margin-top: auto;
+  padding-top: 4px;
+}
+.ref-card summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.ref-card details ul {
+  margin: 4px 0 0;
+}
+
+.reference__article ol.ref-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 760px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ref-stages li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 8px;
+  border-top: 4px solid var(--primary);
+  background: var(--bg-elevated);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.ref-stages li[data-stage='0'] {
+  border-top-color: var(--accent);
+}
+.ref-stages li[data-stage='1'] {
+  border-top-color: var(--warning);
+}
+.ref-stages li[data-stage='2'] {
+  border-top-color: var(--primary);
+}
+.ref-stages li[data-stage='3'] {
+  border-top-color: var(--success);
+}
+.ref-stages strong {
+  font-size: 13px;
+  color: var(--text);
+}
+.ref-phase {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--text-on-primary);
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .ref-anatomy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reference__article ol.ref-stages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

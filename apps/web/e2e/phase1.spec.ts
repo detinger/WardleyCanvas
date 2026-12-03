@@ -85,7 +85,7 @@ test('save version, reopen, and no spurious recovery prompt', async ({ page }) =
   await expect(canvas(page).getByRole('button', { name: 'Kettle', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /recover draft/i })).toHaveCount(0);
 
-  await page.goto('/maps');
+  await page.goto('/');
   await expect(page.getByText('Tea Shop').first()).toBeVisible();
 });
 

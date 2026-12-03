@@ -3,25 +3,16 @@ import * as React from 'react';
 
 import { useTheme, NEXT_PREFERENCE } from '@/hooks/use-theme';
 import {
-  LayoutDashboard,
+  Home,
   Map,
-  Clock,
   GraduationCap,
   Trophy,
   BookOpen,
-  Flame,
-  Shield,
-  Gamepad2,
-  GitBranch,
-  Library,
-  Upload,
   Moon,
   Sun,
   Monitor,
-  Settings,
-  HelpCircle,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
@@ -33,6 +24,8 @@ interface NavItem {
   href: string;
   icon: React.ReactNode;
   disabled?: boolean;
+  /** Other paths this item is current for (the editor lives under /maps/:id). */
+  alsoFor?: string[];
 }
 
 interface NavGroup {
@@ -46,12 +39,9 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    groupLabel: 'Workspace',
-    items: [
-      { label: 'Overview', href: '/', icon: <LayoutDashboard size={18} /> },
-      { label: 'Maps', href: '/maps', icon: <Map size={18} /> },
-      { label: 'Recent', href: '/maps?sort=recent', icon: <Clock size={18} /> },
-    ],
+    // Home stands on its own above the groups
+    groupLabel: '',
+    items: [{ label: 'Home', href: '/', icon: <Home size={18} /> }],
   },
   {
     groupLabel: 'Learn',
@@ -62,26 +52,10 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    groupLabel: 'Strategy',
-    items: [
-      { label: 'Climate', href: '/reference#climate', icon: <Flame size={18} /> },
-      { label: 'Doctrine', href: '/reference#doctrine', icon: <Shield size={18} /> },
-      { label: 'Gameplay', href: '/reference#gameplay', icon: <Gamepad2 size={18} /> },
-      { label: 'Scenarios', href: '/scenarios', icon: <GitBranch size={18} /> },
-    ],
-  },
-  {
-    groupLabel: 'Library',
-    items: [
-      { label: 'Templates', href: '/maps?tab=templates', icon: <Library size={18} /> },
-      { label: 'Import / Export', href: '/maps?tab=import', icon: <Upload size={18} /> },
-    ],
+    groupLabel: 'Workspace',
+    items: [{ label: 'Maps editor', href: '/editor', icon: <Map size={18} />, alsoFor: ['/maps'] }],
   },
 ];
-
-// ---------------------------------------------------------------------------
-// Theme toggle (simple implementation)
-// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 // Component
@@ -103,7 +77,7 @@ export default function NavSidebar({ expanded, onToggle }: NavSidebarProps) {
     return p === '/' ? pathname === '/' : pathname === p || pathname.startsWith(`${p}/`);
   };
   const bestMatch = NAV_GROUPS.flatMap((g) => g.items)
-    .filter((i) => !i.disabled && matches(i.href))
+    .filter((i) => !i.disabled && [i.href, ...(i.alsoFor ?? [])].some(matches))
     .sort((a, b) => pathOf(b.href).length - pathOf(a.href).length)[0]?.href;
   const isActive = (href: string) => href === bestMatch;
 
@@ -129,7 +103,7 @@ export default function NavSidebar({ expanded, onToggle }: NavSidebarProps) {
           display: 'flex',
           alignItems: 'center',
           padding: expanded ? '0 16px' : '0',
-          justifyContent: expanded ? 'space-between' : 'center',
+          justifyContent: expanded ? 'flex-start' : 'center',
           borderBottom: '1px solid var(--border)',
           flexShrink: 0,
         }}
@@ -150,26 +124,6 @@ export default function NavSidebar({ expanded, onToggle }: NavSidebarProps) {
           </div>
         )}
         {!expanded && <WardleyMark />}
-        <button
-          onClick={onToggle}
-          aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
-          style={{
-            width: 24,
-            height: 24,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: 4,
-            color: 'var(--text-subtle)',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            flexShrink: 0,
-          }}
-          className="nav-sidebar__toggle"
-        >
-          {expanded ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
-        </button>
       </div>
 
       {/* Nav groups */}
@@ -179,7 +133,7 @@ export default function NavSidebar({ expanded, onToggle }: NavSidebarProps) {
       >
         {NAV_GROUPS.map((group) => (
           <div key={group.groupLabel} className="nav-sidebar__group" style={{ marginBottom: 4 }}>
-            {expanded && (
+            {expanded && group.groupLabel && (
               <div
                 className="text-nav-group"
                 style={{
@@ -198,37 +152,43 @@ export default function NavSidebar({ expanded, onToggle }: NavSidebarProps) {
         ))}
       </nav>
 
-      {/* Bottom utilities */}
+      {/* Bottom bar: theme (cycles system → light → dark) and collapse, both icon buttons */}
       <div
         className="nav-sidebar__utils"
-        style={{ borderTop: '1px solid var(--border)', padding: '8px 0' }}
+        style={{
+          borderTop: '1px solid var(--border)',
+          padding: 8,
+          display: 'flex',
+          flexDirection: expanded ? 'row' : 'column',
+          alignItems: 'center',
+          justifyContent: expanded ? 'space-between' : 'center',
+          gap: 6,
+        }}
       >
-        <UtilityButton
-          icon={
-            preference === 'system' ? (
-              <Monitor size={18} />
-            ) : theme === 'dark' ? (
-              <Moon size={18} />
-            ) : (
-              <Sun size={18} />
-            )
-          }
-          label={`Theme: ${preference === 'system' ? `system (${theme})` : preference}. Switch to ${NEXT_PREFERENCE[preference]}`}
+        <button
+          type="button"
+          className="nav-icon-btn"
           onClick={toggleTheme}
-          expanded={expanded}
-        />
-        <UtilityButton
-          icon={<Settings size={18} />}
-          label="Settings"
-          href="/settings"
-          expanded={expanded}
-        />
-        <UtilityButton
-          icon={<HelpCircle size={18} />}
-          label="Help"
-          href="/help"
-          expanded={expanded}
-        />
+          aria-label={`Theme: ${preference === 'system' ? `system (${theme})` : preference}. Switch to ${NEXT_PREFERENCE[preference]}`}
+          title={`Theme: ${preference}`}
+        >
+          {preference === 'system' ? (
+            <Monitor size={18} />
+          ) : theme === 'dark' ? (
+            <Moon size={18} />
+          ) : (
+            <Sun size={18} />
+          )}
+        </button>
+        <button
+          type="button"
+          className="nav-icon-btn nav-sidebar__toggle"
+          onClick={onToggle}
+          aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
+          title={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
+        >
+          {expanded ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
+        </button>
       </div>
     </aside>
   );
@@ -301,63 +261,6 @@ function NavLink({
         </span>
       )}
     </Link>
-  );
-}
-
-function UtilityButton({
-  icon,
-  label,
-  href,
-  onClick,
-  expanded,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  href?: string;
-  onClick?: () => void;
-  expanded: boolean;
-}) {
-  const style: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    padding: expanded ? '7px 12px 7px 16px' : '7px 0',
-    justifyContent: expanded ? 'flex-start' : 'center',
-    margin: '1px 4px',
-    borderRadius: 6,
-    fontSize: 13,
-    color: 'var(--text-muted)',
-    background: 'none',
-    textDecoration: 'none',
-    cursor: 'pointer',
-    border: 'none',
-    width: 'calc(100% - 8px)',
-    transition: 'background 120ms, color 120ms',
-  };
-
-  const content = (
-    <>
-      <span style={{ flexShrink: 0 }}>{icon}</span>
-      {expanded && (
-        <span className="nav-label" style={{ whiteSpace: 'nowrap' }}>
-          {label}
-        </span>
-      )}
-    </>
-  );
-
-  if (href) {
-    return (
-      <Link to={href} style={style} aria-label={label} title={expanded ? undefined : label}>
-        {content}
-      </Link>
-    );
-  }
-
-  return (
-    <button style={style} onClick={onClick} aria-label={label} title={expanded ? undefined : label}>
-      {content}
-    </button>
   );
 }
 

@@ -19,7 +19,7 @@ export default function HistoryPage() {
   if (current === null) {
     return (
       <PageLayout title="Version history" intro="This map could not be found in this browser.">
-        <Link to="/maps">Back to maps</Link>
+        <Link to="/">Back to projects</Link>
       </PageLayout>
     );
   }

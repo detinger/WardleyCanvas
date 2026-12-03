@@ -102,7 +102,8 @@ test('practice work survives reload and never appears among saved maps', async (
   await page.getByRole('button', { name: 'Start challenge' }).click();
   await expect(node(page, 'Shopfront')).toBeVisible();
 
-  await page.goto('/maps');
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Recent maps/ })).toBeVisible();
   await expect(page.getByText('Shopfront')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('wardleyStudio.maps') ?? '')).not.toContain(
     'Shopfront',
