@@ -107,3 +107,26 @@
 .map-preview--compact .map-preview__el--hl {
   stroke-width: 8;
 }
+
+/* Card-sized thumbnails (Home, Learning path): smaller marks than the tiniest sketches */
+.map-preview--compact-sm .map-preview__label {
+  font-size: 36px;
+  stroke-width: 8px;
+}
+.map-preview--compact-sm .map-preview__stage-label {
+  font-size: 26px;
+}
+.map-preview--compact-sm .map-preview__note-num {
+  font-size: 24px;
+}
+.map-preview--compact-sm .map-preview__dep,
+.map-preview--compact-sm .map-preview__evolve,
+.map-preview--compact-sm .map-preview__inertia,
+.map-preview--compact-sm .map-preview__ghost,
+.map-preview--compact-sm .map-preview__el,
+.map-preview--compact-sm .map-preview__axis {
+  stroke-width: 3.5;
+}
+.map-preview--compact-sm .map-preview__el--hl {
+  stroke-width: 5;
+}

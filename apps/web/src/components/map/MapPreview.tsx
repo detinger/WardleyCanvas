@@ -17,8 +17,11 @@ export interface MapPreviewProps {
   stageLabels?: boolean;
   /** Element names to emphasise (drawn in the accent colour). */
   highlight?: string[];
-  /** Bigger shapes and labels, for drawings shown a few hundred pixels wide. */
-  compact?: boolean;
+  /**
+   * Bigger shapes and labels for drawings shown small: 'sm' for card-sized thumbnails
+   * (about 340px wide), true for the smallest sketches (about 200px wide).
+   */
+  compact?: boolean | 'sm';
   /** Accessible description; without it the drawing is decorative. */
   title?: string;
   className?: string;
@@ -50,7 +53,8 @@ export const MapPreview = memo(function MapPreview({
     () => given ?? (source !== undefined ? parseSource(source) : null),
     [given, source],
   );
-  const k = compact ? 2.6 : 1;
+  // Small drawings shrink the map plane: enlarge the marks just enough to stay legible
+  const k = compact === 'sm' ? 1.6 : compact ? 2.6 : 1;
   const bottom = PAD.bottom + (stageLabels ? 28 * k + 12 : 0);
   // Room above the top row for its labels
   const top = PAD.top + 20 * k;
@@ -66,7 +70,12 @@ export const MapPreview = memo(function MapPreview({
 
   return (
     <svg
-      className={['map-preview', compact && 'map-preview--compact', className]
+      className={[
+        'map-preview',
+        compact && 'map-preview--compact',
+        compact === 'sm' && 'map-preview--compact-sm',
+        className,
+      ]
         .filter(Boolean)
         .join(' ')}
       viewBox={`${-PAD.left} ${-top} ${w} ${h}`}

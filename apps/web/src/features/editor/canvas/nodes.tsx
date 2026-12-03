@@ -10,10 +10,10 @@ import {
 import { LH, LW, toSvgX, toSvgY } from '@/renderer/geometry';
 
 // Element geometry in flow units (the same units as the SVG export: a 1000 × 600 map plane).
-export const ELEMENT_RADIUS = 8;
-export const ANCHOR_HALF = 10;
+export const ELEMENT_RADIUS = 10;
+export const ANCHOR_HALF = 12;
 /** Every element node is this square, centred on the element (nodeOrigin [0.5, 0.5]). */
-export const ELEMENT_BOX = 28;
+export const ELEMENT_BOX = 34;
 
 /** Outward radius of an element's shape, so a dependency arrow stops at its edge. */
 export function shapeRadius(el: Pick<MapElement, 'kind'>): number {

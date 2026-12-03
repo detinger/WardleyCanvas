@@ -133,7 +133,7 @@ function ModuleTile({
   const body = (
     <>
       <div className="learn-tile__thumb">
-        {example ? <MapPreview source={example.owmSource} labels={false} compact /> : null}
+        {example ? <MapPreview source={example.owmSource} labels={false} compact="sm" /> : null}
       </div>
       <span className="learn-tile__kicker">{label}</span>{' '}
       <h3 className="learn-tile__title">{mod.title}</h3>

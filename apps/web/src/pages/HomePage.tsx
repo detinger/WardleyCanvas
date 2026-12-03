@@ -155,7 +155,7 @@ export default function HomePage() {
                 >
                   <div className="project-card__thumb">
                     {m.elements.length > 0 ? (
-                      <MapPreview map={m} labels={m.elements.length <= 10} compact />
+                      <MapPreview map={m} labels={m.elements.length <= 10} compact="sm" />
                     ) : (
                       <span className="project-card__blank">Empty map</span>
                     )}
