@@ -3,7 +3,7 @@
 // example answer revealed only after completion.
 
 import * as React from 'react';
-import { CheckCircle, XCircle, Lightbulb, RotateCcw, Trophy, BookOpen } from 'lucide-react';
+import { CheckCircle, XCircle, Lightbulb, RotateCcw, Trophy, BookOpen, Eye } from 'lucide-react';
 import {
   type LearningModule,
   type ValidatorResult,
@@ -63,6 +63,7 @@ export default function ChallengeRunner({ module: mod, onComplete, footer }: Pro
     () => getModuleProgress(mod.id).reflectionNotes,
   );
   const [announcement, setAnnouncement] = React.useState('');
+  const [solutionShown, setSolutionShown] = React.useState(false);
   const resultsRef = React.useRef<HTMLDivElement>(null);
   const [pane, setPane] = useChallengePane();
 
@@ -124,9 +125,25 @@ export default function ChallengeRunner({ module: mod, onComplete, footer }: Pro
     setPhase('challenge');
     setRevealedHints(new Set());
     setReflection('');
+    setSolutionShown(false);
     setAnnouncement('Challenge reset to the starter map.');
     onComplete();
   }, [mod, onComplete]);
+
+  // Put the example answer, fully built, into the practice editor
+  const handleShowSolution = React.useCallback(() => {
+    const sample = ch.sampleSolution;
+    if (!sample) return;
+    const solved = { ...sample.build(), id: `practice-${mod.id}` };
+    mapRef.current = solved;
+    savePracticeMap(mod.id, solved);
+    setInitialMap(solved);
+    setEditorKey((k) => k + 1);
+    setResults(null);
+    setAllPassed(false);
+    setSolutionShown(true);
+    setAnnouncement('The solution map is now in the editor.');
+  }, [ch.sampleSolution, mod.id]);
 
   const maxHintLevel = ch.hints.length;
   const nextHintLevel = ch.hints.map((h) => h.level).find((l) => !revealedHints.has(l));
@@ -167,10 +184,24 @@ export default function ChallengeRunner({ module: mod, onComplete, footer }: Pro
             <Lightbulb size={13} /> Hint ({nextHintLevel} of {maxHintLevel})
           </button>
         )}
+        {ch.sampleSolution && (
+          <button onClick={handleShowSolution} style={solutionButton}>
+            <Eye size={13} /> Show solution
+          </button>
+        )}
         <button onClick={handleReset} style={secondaryButton}>
           <RotateCcw size={13} /> Start over
         </button>
       </div>
+
+      {solutionShown && ch.sampleSolution && (
+        <div role="note" aria-label="About this solution" style={{ ...hintBox, marginBottom: 16 }}>
+          <Eye size={14} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} />
+          <span style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.55 }}>
+            {ch.sampleSolution.explanation} Other answers can be just as valid.
+          </span>
+        </div>
+      )}
 
       {revealedHints.size > 0 && (
         <div style={{ marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -613,6 +644,20 @@ const primaryButton: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 8,
+};
+const solutionButton: React.CSSProperties = {
+  height: 34,
+  padding: '0 14px',
+  borderRadius: 8,
+  background: 'var(--primary)',
+  color: 'var(--text-on-primary)',
+  border: 'none',
+  cursor: 'pointer',
+  fontSize: 13,
+  fontWeight: 600,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
 };
 const secondaryButton: React.CSSProperties = {
   height: 34,
