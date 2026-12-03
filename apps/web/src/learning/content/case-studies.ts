@@ -444,7 +444,7 @@ Member->Personalised Home Screen`,
     ],
     sampleSolution: {
       explanation:
-        'This answer rents commodity compute, keeps recommendations custom, and places the CDN as a product while explaining why Netflix built its own anyway.',
+        'This answer rents commodity compute, keeps recommendations custom, and places the CDN as a product while explaining why Netflix built its own anyway. The sourcing shades make the choice visible on the map: Open Connect and the recommender are built (light), cloud compute is bought (mid-grey).',
       build: solution(
         `title Netflix streaming after the cloud move
 anchor Member [0.97, 0.30]
@@ -467,7 +467,10 @@ Open Connect CDN->Video Encoding Pipeline
 Open Connect CDN->ISP Networks
 Player Apps->Cloud Compute and Storage
 Viewing History Data->Cloud Compute and Storage
-Video Encoding Pipeline->Cloud Compute and Storage`,
+Video Encoding Pipeline->Cloud Compute and Storage
+build Open Connect CDN
+build Recommendation Algorithms
+buy Cloud Compute and Storage`,
         (map, id) => {
           map.elements.find((e) => e.id === id('Open Connect CDN'))!.description =
             'CDNs are a mature product, so it sits in the product stage. Netflix built its own anyway: at its traffic volume, appliances inside ISP networks gave better playback and cost than buying the product.';

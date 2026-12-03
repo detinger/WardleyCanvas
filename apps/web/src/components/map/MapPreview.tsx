@@ -1,11 +1,78 @@
 // A small, static, read-only drawing of a Wardley map, for thumbnails and illustrations.
 // Same plane as the canvas and export (geometry.ts): x = evolution, y = 1 − visibility.
 
-import { memo, useId, useMemo } from 'react';
+import { type CSSProperties, memo, useId, useMemo } from 'react';
 import { parseOWM } from '@wardley-canvas/core/parser/owm';
-import { type WardleyMap } from '@wardley-canvas/core/domain/types';
+import { type MapElement, type WardleyMap } from '@wardley-canvas/core/domain/types';
 import { LH, LW, pipelineBox, toSvgX, toSvgY } from '@/renderer/geometry';
+import { elementMarks, type MarkFill, type MarkPrim } from '@/renderer/element-marks';
 import './map-preview.css';
+
+/** Resolve a mark's fill role to a themeable value (the hatch pattern is per-preview). */
+function previewFill(role: MarkFill | undefined, hatchId: string): string {
+  switch (role) {
+    case 'surface':
+      return 'var(--wardley-fill)';
+    case 'ink':
+      return 'var(--wardley-stroke)';
+    case 'build':
+      return 'var(--wardley-build)';
+    case 'buy':
+      return 'var(--wardley-buy)';
+    case 'outsource':
+      return 'var(--wardley-outsource)';
+    case 'hatch':
+      return `url(#${hatchId})`;
+    case 'none':
+    case undefined:
+      return 'none';
+  }
+}
+
+/** One mark primitive, styled for the preview (highlight accents the body). */
+function PreviewMark({ p, hatchId, hl }: { p: MarkPrim; hatchId: string; hl: boolean }) {
+  const accent = hl && p.body;
+  const style: CSSProperties = {
+    fill: previewFill(p.fill, hatchId),
+    stroke: p.stroke === false ? 'none' : accent ? 'var(--accent)' : 'var(--wardley-stroke)',
+    strokeWidth: p.strokeWidth ?? 2,
+  };
+  switch (p.shape) {
+    case 'circle':
+      return <circle style={style} cx={p.cx} cy={p.cy} r={p.r} />;
+    case 'rect':
+      return <rect style={style} x={p.x} y={p.y} width={p.w} height={p.h} rx={p.rx} />;
+    case 'polygon':
+      return <polygon style={style} points={(p.pts ?? []).map(([x, y]) => `${x},${y}`).join(' ')} />;
+    case 'line':
+      return <line style={style} x1={p.x1} y1={p.y1} x2={p.x2} y2={p.y2} />;
+  }
+}
+
+/** The element's marks, scaled from the map plane's base radius (10) up to the preview's size. */
+function PreviewElement({
+  el,
+  k,
+  hatchId,
+  hl,
+}: {
+  el: MapElement;
+  k: number;
+  hatchId: string;
+  hl: boolean;
+}) {
+  const x = toSvgX(el.evolution);
+  const y = toSvgY(el.visibility);
+  // Base marks are drawn at radius 10; the canvas circle here is 12·k, so scale to match.
+  const s = 1.2 * k;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      {elementMarks(el, 0, 0).map((p, i) => (
+        <PreviewMark key={i} p={p} hatchId={hatchId} hl={hl} />
+      ))}
+    </g>
+  );
+}
 
 export interface MapPreviewProps {
   /** A map, or maps-as-code source to parse. */
@@ -61,6 +128,7 @@ export const MapPreview = memo(function MapPreview({
   const w = LW + PAD.left + PAD.right;
   const h = LH + top + bottom;
   const arrowId = `mp-arrow-${useId().replace(/:/g, '')}`;
+  const hatchId = `mp-hatch-${useId().replace(/:/g, '')}`;
   const hl = new Set(highlight.map((n) => n.toLowerCase()));
 
   if (!map) return null;
@@ -96,6 +164,15 @@ export const MapPreview = memo(function MapPreview({
         >
           <path d="M0,0 L10,5 L0,10 z" className="map-preview__arrowhead" />
         </marker>
+        <pattern
+          id={hatchId}
+          width={4}
+          height={4}
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <line x1={0} y1={0} x2={0} y2={4} stroke="var(--wardley-stroke)" strokeWidth={1} />
+        </pattern>
       </defs>
       <rect x={0} y={0} width={LW} height={LH} className="map-preview__plane" />
       {[b0, b1, b2].map((b, i) => (
@@ -179,27 +256,9 @@ export const MapPreview = memo(function MapPreview({
         const x = toSvgX(el.evolution);
         const y = toSvgY(el.visibility);
         const on = hl.has(el.name.toLowerCase());
-        const cls = `map-preview__el${on ? ' map-preview__el--hl' : ''}`;
         return (
           <g key={el.id}>
-            {el.inertia && <circle className="map-preview__inertia" cx={x} cy={y} r={20 * k} />}
-            {el.kind === 'anchor' ? (
-              <polygon
-                className={cls}
-                points={`${x},${y - 15 * k} ${x + 15 * k},${y} ${x},${y + 15 * k} ${x - 15 * k},${y}`}
-              />
-            ) : el.kind === 'submap' ? (
-              <rect
-                className={cls}
-                x={x - 12 * k}
-                y={y - 12 * k}
-                width={24 * k}
-                height={24 * k}
-                rx={4 * k}
-              />
-            ) : (
-              <circle className={cls} cx={x} cy={y} r={12 * k} />
-            )}
+            <PreviewElement el={el} k={k} hatchId={hatchId} hl={on} />
             {labels && (
               <text
                 className="map-preview__label"

@@ -1,5 +1,13 @@
 import { Handle, type Node, type NodeProps, Position, useStore } from '@xyflow/react';
-import { createContext, memo, useContext, useRef, useState } from 'react';
+import {
+  createContext,
+  memo,
+  type PointerEvent as ReactPointerEvent,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   type EvolutionMovement,
   type MapAnnotation,
@@ -8,16 +16,99 @@ import {
   type WardleyMap,
 } from '@wardley-canvas/core/domain/types';
 import { LH, LW, pipelineBox, toSvgX, toSvgY } from '@/renderer/geometry';
+import {
+  ANCHOR_HALF,
+  ELEMENT_RADIUS,
+  elementMarks,
+  HATCH_ID,
+  type MarkFill,
+  type MarkPrim,
+  shapeRadius,
+} from '@/renderer/element-marks';
 
-// Element geometry in flow units (the same units as the SVG export: a 1000 × 600 map plane).
-export const ELEMENT_RADIUS = 10;
-export const ANCHOR_HALF = 12;
+// Geometry and the shared mark vocabulary live in element-marks.ts; re-exported for canvas callers.
+export { ELEMENT_RADIUS, ANCHOR_HALF, shapeRadius };
+
 /** Every element node is this square, centred on the element (nodeOrigin [0.5, 0.5]). */
 export const ELEMENT_BOX = 34;
 
-/** Outward radius of an element's shape, so a dependency arrow stops at its edge. */
-export function shapeRadius(el: Pick<MapElement, 'kind'>): number {
-  return el.kind === 'anchor' ? ANCHOR_HALF : ELEMENT_RADIUS;
+const FILL_CLASS: Record<MarkFill, string> = {
+  surface: 'wc-fill-surface',
+  ink: 'wc-fill-ink',
+  none: 'wc-fill-none',
+  build: 'wc-fill-build',
+  buy: 'wc-fill-buy',
+  outsource: 'wc-fill-outsource',
+  hatch: 'wc-fill-hatch',
+};
+
+/** One mark primitive as an SVG element (shared by the element node and the palette glyph). */
+function Prim({ p, i }: { p: MarkPrim; i: number }) {
+  const cls = [
+    'wc-mark',
+    FILL_CLASS[p.fill ?? 'none'],
+    p.stroke === false ? 'wc-mark--nostroke' : '',
+    p.body ? 'wc-element__shape' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const style = p.strokeWidth !== undefined ? { strokeWidth: p.strokeWidth } : undefined;
+  switch (p.shape) {
+    case 'circle':
+      return <circle key={i} className={cls} style={style} cx={p.cx} cy={p.cy} r={p.r} />;
+    case 'rect':
+      return (
+        <rect key={i} className={cls} style={style} x={p.x} y={p.y} width={p.w} height={p.h} rx={p.rx} />
+      );
+    case 'polygon':
+      return (
+        <polygon
+          key={i}
+          className={cls}
+          style={style}
+          points={(p.pts ?? []).map(([x, y]) => `${x},${y}`).join(' ')}
+        />
+      );
+    case 'line':
+      return <line key={i} className={cls} style={style} x1={p.x1} y1={p.y1} x2={p.x2} y2={p.y2} />;
+  }
+}
+
+/**
+ * The diagonal-hatch pattern the ecosystem mark fills with. Mounted once (by WardleyFlow) so every
+ * element and palette glyph in the document can reference it by id.
+ */
+export function MarkDefs() {
+  return (
+    <svg className="wc-markers" aria-hidden="true">
+      <defs>
+        <pattern id={HATCH_ID} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line className="wc-hatch-line" x1="0" y1="0" x2="0" y2="4" />
+        </pattern>
+      </defs>
+    </svg>
+  );
+}
+
+/**
+ * The marks for an element, drawn at a given box size — used by the palette to show exactly what
+ * dragging an item onto the map will place.
+ */
+export function ElementGlyph({
+  element,
+  size = 22,
+}: {
+  element: Pick<MapElement, 'kind' | 'sourcing' | 'inertia'>;
+  size?: number;
+}) {
+  const c = ELEMENT_BOX / 2;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${ELEMENT_BOX} ${ELEMENT_BOX}`} overflow="visible" aria-hidden="true">
+      {elementMarks(element, c, c).map((p, i) => (
+        <Prim key={i} p={p} i={i} />
+      ))}
+    </svg>
+  );
 }
 
 // ---------------------------------------------------------------- element node
@@ -27,21 +118,78 @@ export const LabelMoveContext = createContext<
   (id: string, offset: { x: number; y: number } | null) => void
 >(() => {});
 
+/** Rename an element from its on-canvas label. */
+export const LabelEditContext = createContext<(id: string, name: string) => void>(() => {});
+
+/** Commit a pipeline's new evolution span (drag to move the box, or drag an edge to resize it). */
+export const PipelineEditContext = createContext<(id: string, start: number, end: number) => void>(
+  () => {},
+);
+
 /**
- * The element's name. Drag it to reposition it (the element stays put); double-click to put it
- * back under the element. The offset is in map-plane units, so it holds at every zoom level.
+ * The element's name. Drag it to reposition it (the element stays put); double-click to rename it
+ * inline (Enter commits, Shift+Enter adds a line, Esc cancels); Alt+double-click puts it back under
+ * the element. The offset is in map-plane units, so it holds at every zoom level.
  */
 function ElementLabel({ el }: { el: MapElement }) {
   const onLabelMove = useContext(LabelMoveContext);
+  const onLabelRename = useContext(LabelEditContext);
   const zoom = useStore((st) => st.transform[2]);
   const [live, setLive] = useState<{ x: number; y: number } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(el.name);
   const drag = useRef<{ px: number; py: number; ox: number; oy: number } | null>(null);
+  const editRef = useRef<HTMLTextAreaElement>(null);
   const offset = live ?? el.labelOffset ?? { x: 0, y: 0 };
+  const transform = `translate(calc(-50% + ${offset.x}px), ${offset.y}px)`;
+
+  // Focus and select the whole name when editing starts
+  useEffect(() => {
+    if (editing && editRef.current) {
+      editRef.current.focus();
+      editRef.current.select();
+    }
+  }, [editing]);
+
+  const commit = () => {
+    setEditing(false);
+    const name = draft.replace(/\n+$/, '').trim();
+    if (name && name !== el.name) onLabelRename(el.id, name);
+  };
+
+  if (editing) {
+    const lines = draft.split('\n');
+    return (
+      <textarea
+        ref={editRef}
+        className="wc-element__label wc-element__label--edit nodrag nopan"
+        style={{ transform }}
+        value={draft}
+        rows={lines.length}
+        cols={Math.max(6, ...lines.map((l) => l.length))}
+        aria-label={`Rename ${el.name}`}
+        onChange={(e) => setDraft(e.target.value)}
+        onPointerDown={(e) => e.stopPropagation()}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            commit();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            setEditing(false);
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <span
       className="wc-element__label nodrag nopan"
-      style={{ transform: `translate(calc(-50% + ${offset.x}px), ${offset.y}px)` }}
-      title="Drag to move the label; double-click to reset"
+      style={{ transform }}
+      title="Drag to move · double-click to rename · Alt+double-click to reset position"
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.stopPropagation();
@@ -65,7 +213,12 @@ function ElementLabel({ el }: { el: MapElement }) {
       }}
       onDoubleClick={(e) => {
         e.stopPropagation();
-        if (el.labelOffset) onLabelMove(el.id, null);
+        if (e.altKey) {
+          if (el.labelOffset) onLabelMove(el.id, null);
+        } else {
+          setDraft(el.name);
+          setEditing(true);
+        }
       }}
     >
       {el.name}
@@ -112,29 +265,15 @@ export const ElementNode = memo(function ElementNode({
             rx={6}
           />
         )}
-        {el.inertia && (
-          <circle className="wc-element__inertia" cx={c} cy={c} r={ELEMENT_RADIUS + 4} />
-        )}
         {(selected || linkSource) &&
           (el.kind === 'anchor' ? (
             <polygon className="wc-element__glow" points={diamond(c, ANCHOR_HALF + 6)} />
           ) : (
             <circle className="wc-element__glow" cx={c} cy={c} r={ELEMENT_RADIUS + 6} />
           ))}
-        {el.kind === 'anchor' ? (
-          <polygon className="wc-element__shape" points={diamond(c, ANCHOR_HALF)} />
-        ) : el.kind === 'submap' ? (
-          <rect
-            className="wc-element__shape"
-            x={c - ELEMENT_RADIUS}
-            y={c - ELEMENT_RADIUS}
-            width={ELEMENT_RADIUS * 2}
-            height={ELEMENT_RADIUS * 2}
-            rx={3}
-          />
-        ) : (
-          <circle className="wc-element__shape" cx={c} cy={c} r={ELEMENT_RADIUS} />
-        )}
+        {elementMarks(el, c, c).map((p, i) => (
+          <Prim key={i} p={p} i={i} />
+        ))}
       </svg>
       <ElementLabel el={el} />
       {/* Drag from the dot to another element to add a dependency; a connection can end
@@ -197,6 +336,104 @@ export const FRAME_PAD = { left: 70, top: 20, right: 30, bottom: 40 } as const;
  * under every edge and element (zIndex -1), so it pans and zooms with the map and is included
  * in "fit view".
  */
+/** Smallest evolution span a pipeline box can be resized to. */
+const MIN_PIPELINE_SPAN = 0.03;
+
+/**
+ * An interactive pipeline box: a draggable band drawn below its parent. Drag the body to slide its
+ * evolution range, or drag either edge to resize it. Pointer maths convert pixels to map units via
+ * the live zoom, exactly like a dragged label; the change commits as one undo step on release.
+ */
+function PipelineBox({ pipeline, parent }: { pipeline: Pipeline; parent: MapElement }) {
+  const onChange = useContext(PipelineEditContext);
+  const zoom = useStore((st) => st.transform[2]);
+  const [live, setLive] = useState<{ start: number; end: number } | null>(null);
+  const drag = useRef<{ mode: 'move' | 'start' | 'end'; px: number; s: number; e: number } | null>(
+    null,
+  );
+  const start = live?.start ?? pipeline.startEvolution;
+  const end = live?.end ?? pipeline.endEvolution;
+  const box = pipelineBox(toSvgY(parent.visibility));
+  const x1 = toSvgX(start);
+  const x2 = toSvgX(end);
+  const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+  // These read/write the drag ref, so they are only ever invoked from pointer events — never during
+  // render (the react refs rule) — which is why none is produced by a factory called in JSX.
+  const beginDrag = (mode: 'move' | 'start' | 'end', e: ReactPointerEvent) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { mode, px: e.clientX, s: start, e: end };
+  };
+  const move = (e: ReactPointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dv = (e.clientX - d.px) / zoom / LW;
+    if (d.mode === 'move') {
+      const shift = Math.max(-d.s, Math.min(1 - d.e, dv));
+      setLive({ start: d.s + shift, end: d.e + shift });
+    } else if (d.mode === 'start') {
+      setLive({ start: Math.min(d.e - MIN_PIPELINE_SPAN, clamp01(d.s + dv)), end: d.e });
+    } else {
+      setLive({ start: d.s, end: Math.max(d.s + MIN_PIPELINE_SPAN, clamp01(d.e + dv)) });
+    }
+  };
+  const up = () => {
+    const l = live;
+    drag.current = null;
+    setLive(null);
+    if (l && (l.start !== pipeline.startEvolution || l.end !== pipeline.endEvolution))
+      onChange(pipeline.id, l.start, l.end);
+  };
+  const cancel = () => {
+    drag.current = null;
+    setLive(null);
+  };
+
+  const HANDLE = 8;
+  return (
+    <g>
+      <rect
+        className="wc-pipeline wc-pipeline--interactive"
+        x={x1}
+        y={box.top}
+        width={x2 - x1}
+        height={box.height}
+        rx={6}
+        onPointerDown={(e) => beginDrag('move', e)}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={cancel}
+      >
+        <title>Drag to move the pipeline; drag an edge to resize it</title>
+      </rect>
+      <rect
+        className="wc-pipeline-handle"
+        x={x1 - HANDLE / 2}
+        y={box.top}
+        width={HANDLE}
+        height={box.height}
+        onPointerDown={(e) => beginDrag('start', e)}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={cancel}
+      />
+      <rect
+        className="wc-pipeline-handle"
+        x={x2 - HANDLE / 2}
+        y={box.top}
+        width={HANDLE}
+        height={box.height}
+        onPointerDown={(e) => beginDrag('end', e)}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={cancel}
+      />
+    </g>
+  );
+}
+
 export const FrameNode = memo(function FrameNode({ data }: NodeProps<FrameFlowNode>) {
   const { evolutionLabels, stageBoundaries, pipelines, evolutions, elements } = data;
   const byId = new Map(elements.map((e) => [e.id, e]));
@@ -261,18 +498,7 @@ export const FrameNode = memo(function FrameNode({ data }: NodeProps<FrameFlowNo
       {pipelines.map((p) => {
         const parent = byId.get(p.parentElementId);
         if (!parent) return null;
-        const box = pipelineBox(toSvgY(parent.visibility));
-        return (
-          <rect
-            key={p.id}
-            className="wc-pipeline"
-            x={toSvgX(p.startEvolution)}
-            y={box.top}
-            width={toSvgX(p.endEvolution) - toSvgX(p.startEvolution)}
-            height={box.height}
-            rx={6}
-          />
-        );
+        return <PipelineBox key={p.id} pipeline={p} parent={parent} />;
       })}
 
       {evolutions.map((ev) => {

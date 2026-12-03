@@ -8,7 +8,9 @@ import { ReactFlowProvider } from '@xyflow/react';
 import {
   type WardleyMap,
   type Id,
+  type MapElement,
   type Normalized,
+  clampNormalized,
   generateId,
 } from '@wardley-canvas/core/domain/types';
 import { useMapEditor, type ActiveTool } from '@/hooks/use-map-editor';
@@ -16,7 +18,7 @@ import { saveMap } from '@/hooks/use-persistence';
 import { validateMap } from '@wardley-canvas/core/domain/validation';
 import EditorToolbar from './EditorToolbar';
 import { WardleyFlow, type Positions } from '@/features/editor/canvas/WardleyFlow';
-import { type PaletteKind } from '@/features/editor/canvas/palette-dnd';
+import { type PaletteItem, paletteItemById } from '@/features/editor/canvas/palette-dnd';
 import MapInspector from './MapInspector';
 import SourceEditor from './SourceEditor';
 import { commitImport } from '@wardley-canvas/core/parser/import';
@@ -216,29 +218,83 @@ function EditorWorkspace({ initialMap, practice }: EditorLayoutProps) {
     [editor, map.annotations],
   );
 
+  // Place a palette item at a point: a note becomes an annotation, everything else an element
+  // carrying the item's preset (kind, sourcing shade, inertia).
+  const placePaletteItem = React.useCallback(
+    (item: PaletteItem, evolution: Normalized, visibility: Normalized) => {
+      if (item.note) {
+        addNote(evolution, visibility);
+        return;
+      }
+      // A pipeline is a parent component plus a box spanning a range of evolution beneath it.
+      if (item.pipeline) {
+        const id = generateId('el');
+        const el: MapElement = {
+          id,
+          kind: 'component',
+          name: item.defaultName ?? 'Pipeline',
+          componentType: 'unspecified',
+          evolution: clampNormalized(evolution),
+          visibility: clampNormalized(visibility),
+        };
+        const start = clampNormalized(evolution - 0.12);
+        const end = clampNormalized(evolution + 0.12);
+        editor.patchMap({
+          elements: [...map.elements, el],
+          pipelines: [
+            ...map.pipelines,
+            {
+              id: generateId('pipe'),
+              parentElementId: id,
+              memberElementIds: [],
+              startEvolution: Math.min(start, end),
+              endEvolution: Math.max(start, end),
+            },
+          ],
+        });
+        editor.select([id]);
+        return;
+      }
+      const p = item.preset!;
+      const extra: Partial<MapElement> = {};
+      if (p.sourcing) extra.sourcing = p.sourcing;
+      if (p.inertia) extra.inertia = true;
+      if (p.componentType) extra.componentType = p.componentType;
+      // A plain component is numbered; typed items keep their descriptive default name.
+      const name =
+        p.kind === 'component' && !p.sourcing && !p.inertia
+          ? `Component ${map.elements.length + 1}`
+          : (item.defaultName ?? 'Component');
+      editor.addElement(p.kind, name, evolution, visibility, extra);
+    },
+    [editor, addNote, map.elements, map.pipelines],
+  );
+
   // Palette: dropped at a point on the map, or added without a pointer at a default position
   const handlePaletteDrop = React.useCallback(
-    (kind: PaletteKind, evolution: Normalized, visibility: Normalized) => {
-      if (kind === 'note') addNote(evolution, visibility);
-      else if (kind === 'anchor') editor.addElement('anchor', 'User', evolution, visibility);
-      else if (kind === 'submap') editor.addElement('submap', 'Submap', evolution, visibility);
-      else
-        editor.addElement(
-          'component',
-          `Component ${map.elements.length + 1}`,
-          evolution,
-          visibility,
-        );
+    (itemId: string, evolution: Normalized, visibility: Normalized) => {
+      const item = paletteItemById(itemId);
+      if (item) placePaletteItem(item, evolution, visibility);
     },
-    [editor, addNote, map.elements.length],
+    [placePaletteItem],
   );
   const handlePaletteAdd = React.useCallback(
-    (kind: PaletteKind) => {
-      if (kind === 'anchor' || kind === 'component') editor.placeElement(kind);
-      else if (kind === 'note') addNote(0.05, 0.95);
-      else editor.addElement('submap', 'Submap', 0.5, 0.5);
+    (itemId: string) => {
+      const item = paletteItemById(itemId);
+      if (!item) return;
+      if (item.note) {
+        addNote(0.05, 0.95);
+        return;
+      }
+      // Default placement mirrors keyboard creation: anchors up top, components stepped down so
+      // they do not stack exactly.
+      const count = map.elements.length;
+      const anchor = item.preset!.kind === 'anchor';
+      const evolution = anchor ? 0.5 : 0.35 + (count % 4) * 0.1;
+      const visibility = anchor ? 0.92 : Math.max(0.1, 0.75 - (count % 6) * 0.1);
+      placePaletteItem(item, evolution, visibility);
     },
-    [editor, addNote],
+    [placePaletteItem, addNote, map.elements.length],
   );
 
   // Autosave on change (not on every pointer move of a drag in progress)
@@ -428,6 +484,14 @@ function EditorWorkspace({ initialMap, practice }: EditorLayoutProps) {
                 onLinkToNew={handleLinkToNew}
                 onLabelMove={(id, offset) =>
                   editor.updateElement(id, { labelOffset: offset ?? undefined })
+                }
+                onLabelRename={(id, name) => editor.updateElement(id, { name })}
+                onPipelineResize={(id, start, end) =>
+                  editor.patchMap({
+                    pipelines: map.pipelines.map((p) =>
+                      p.id === id ? { ...p, startEvolution: start, endEvolution: end } : p,
+                    ),
+                  })
                 }
                 onPaletteDrop={handlePaletteDrop}
                 onFitRequested={(fn) => {

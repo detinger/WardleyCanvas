@@ -42,19 +42,35 @@ evolve Kettle 0.8`,
     highlight: ['Kettle'],
   },
   Sourcing: {
-    source: `component Build [0.75, 0.2]
-component Buy [0.5, 0.55]
-component Outsource [0.25, 0.85]`,
+    source: `component Build it [0.72, 0.28]
+component Buy it [0.5, 0.56]
+component Outsource it [0.28, 0.82]
+build Build it
+buy Buy it
+outsource Outsource it`,
+    highlight: ['Build it', 'Buy it', 'Outsource it'],
   },
   Pipeline: {
     source: `component Kettle [0.5, 0.5]
 pipeline Kettle [0.25, 0.8]`,
   },
-  'Market / submap': {
+  Market: {
     source: `anchor User [0.9, 0.5]
 market Tea Market [0.45, 0.6]
 User->Tea Market`,
     highlight: ['Tea Market'],
+  },
+  Ecosystem: {
+    source: `anchor User [0.9, 0.5]
+ecosystem Partner Ecosystem [0.4, 0.55]
+User->Partner Ecosystem`,
+    highlight: ['Partner Ecosystem'],
+  },
+  Submap: {
+    source: `anchor User [0.9, 0.5]
+submap Supply Chain [0.4, 0.6]
+User->Supply Chain`,
+    highlight: ['Supply Chain'],
   },
   'Note / annotation': {
     source: `component Kettle [0.6, 0.35]
@@ -148,7 +164,7 @@ evolve Standard 0.85`,
     source: `component App 1 [0.85, 0.15]
 component App 2 [0.68, 0.45]
 component App 3 [0.85, 0.86]
-component Platform [0.3, 0.75]
+ecosystem Platform [0.3, 0.75]
 App 1->Platform
 App 2->Platform
 App 3->Platform`,
@@ -165,7 +181,7 @@ evolve Slow 0.42`,
   // Capital flows toward opportunity
   'cp-009': {
     source: `component Mature [0.5, 0.88]
-component New Market [0.5, 0.18]
+market New Market [0.5, 0.18]
 Mature+>New Market`,
     highlight: ['New Market'],
   },
@@ -299,7 +315,7 @@ User+>Content`,
     source: `component Partner 1 [0.85, 0.12]
 component Partner 2 [0.68, 0.45]
 component Partner 3 [0.85, 0.86]
-component Our API [0.3, 0.72]
+ecosystem Our API [0.3, 0.72]
 Partner 1->Our API
 Partner 2->Our API
 Partner 3->Our API`,

@@ -55,6 +55,24 @@
   stroke-dasharray: 4 2;
   opacity: 0.6;
 }
+/* The pipeline box is drawn in the non-interactive frame layer; these re-enable pointer events on
+   just the box and its resize handles so it can be dragged and resized. */
+.wc-pipeline--interactive {
+  pointer-events: auto;
+  cursor: grab;
+}
+.wc-pipeline--interactive:active {
+  cursor: grabbing;
+}
+.wc-pipeline-handle {
+  fill: transparent;
+  pointer-events: auto;
+  cursor: ew-resize;
+}
+.wc-pipeline-handle:hover {
+  fill: var(--primary);
+  opacity: 0.4;
+}
 .wc-evolve {
   stroke: var(--accent);
   stroke-width: 2;
@@ -95,18 +113,52 @@
   display: block;
   overflow: visible;
 }
-.wc-element__shape {
-  fill: var(--wardley-fill);
+/* An element's marks: shared fill roles (see element-marks.ts). The ink stroke is the default;
+   the body shape carries selection/link styling so a sourcing shade survives selection. */
+.wc-mark {
   stroke: var(--wardley-stroke);
   stroke-width: 2;
 }
+.wc-mark--nostroke {
+  stroke: none;
+}
+.wc-fill-surface {
+  fill: var(--wardley-fill);
+}
+.wc-fill-ink {
+  fill: var(--wardley-stroke);
+}
+.wc-fill-none {
+  fill: none;
+}
+.wc-fill-build {
+  fill: var(--wardley-build);
+}
+.wc-fill-buy {
+  fill: var(--wardley-buy);
+}
+.wc-fill-outsource {
+  fill: var(--wardley-outsource);
+}
+.wc-fill-hatch {
+  fill: url(#wc-hatch);
+}
+.wc-hatch-line {
+  stroke: var(--wardley-stroke);
+  stroke-width: 1;
+}
+/* The body's fill comes from its wc-fill-* role class; this only owns the stroke, so selection
+   and sourcing shades compose cleanly. */
+.wc-element__shape {
+  stroke: var(--wardley-stroke);
+  stroke-width: 2;
+}
+/* Selection/link change only the body's stroke, so a build/buy/outsource shade stays visible. */
 .wc-element[data-state='selected'] .wc-element__shape {
-  fill: var(--primary-soft);
   stroke: var(--primary);
   stroke-width: 3;
 }
 .wc-element[data-state='link'] .wc-element__shape {
-  fill: var(--accent-soft);
   stroke: var(--accent);
   stroke-width: 3;
 }
@@ -118,12 +170,6 @@
 }
 .wc-element[data-state='link'] .wc-element__glow {
   stroke: var(--accent);
-}
-.wc-element__inertia {
-  fill: none;
-  stroke: var(--warning);
-  stroke-width: 2;
-  stroke-dasharray: 3 2;
 }
 .wc-element__attention {
   fill: none;
@@ -138,13 +184,28 @@
   font-size: 14px;
   line-height: 1.2;
   color: var(--wardley-label);
-  white-space: nowrap;
+  /* Honour explicit line breaks (Shift+Enter) while keeping single-line names on one line */
+  white-space: pre-line;
+  text-align: center;
   cursor: grab;
   user-select: none;
   touch-action: none;
 }
 .wc-element__label:active {
   cursor: grabbing;
+}
+/* Inline rename editor: a textarea sitting exactly where the label was */
+.wc-element__label--edit {
+  white-space: pre;
+  resize: none;
+  overflow: hidden;
+  font-family: inherit;
+  padding: 1px 4px;
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  cursor: text;
+  user-select: text;
 }
 
 /* Source handle: a small dot under the element, shown on hover or selection. */

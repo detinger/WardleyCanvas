@@ -5,6 +5,15 @@
 
 import { type WardleyMap, type MapElement } from '@wardley-canvas/core/domain/types';
 import { LW, LH, pipelineBox, toSvgX, toSvgY, trimLineEnd } from './geometry';
+import {
+  ANCHOR_HALF,
+  ELEMENT_RADIUS,
+  elementMarks,
+  HATCH_ID,
+  type MarkFill,
+  type MarkPrim,
+  SOURCING_FILL,
+} from './element-marks';
 
 export type ExportTheme = 'light' | 'dark';
 
@@ -55,8 +64,6 @@ const PALETTES: Record<ExportTheme, Record<string, string>> = {
 };
 
 // Same sizes as the editor canvas (features/editor/canvas)
-const ELEMENT_RADIUS = 10;
-const ANCHOR_HALF = 12;
 const MARGIN = { top: 40, right: 40, bottom: 50, left: 70 };
 const TITLE_HEIGHT = 36;
 
@@ -107,6 +114,7 @@ export function renderMapSVG(map: WardleyMap, options: SvgExportOptions = {}): s
     '<defs>' +
       `<marker id="dep-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="${c.subtle}"/></marker>` +
       `<marker id="evolve-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="${c.accent}"/></marker>` +
+      `<pattern id="${HATCH_ID}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="${c.stroke}" stroke-width="1"/></pattern>` +
       '</defs>',
   );
   if (options.background !== false) {
@@ -179,12 +187,13 @@ export function renderMapSVG(map: WardleyMap, options: SvgExportOptions = {}): s
     }
   }
 
-  // Dependencies (A depends on B: arrow points at B)
+  // Dependencies are plain lines (Wardley convention); only a flow carries an arrowhead and dashes.
   for (const dep of map.dependencies) {
     const from = byId.get(dep.fromId);
     const to = byId.get(dep.toId);
     if (!from || !to) continue;
-    const dash = dep.kind === 'flow' ? ' stroke-dasharray="5 3"' : '';
+    const isFlow = dep.kind === 'flow';
+    const extra = isFlow ? ' stroke-dasharray="5 3" marker-end="url(#dep-arrow)"' : '';
     const x1 = toSvgX(from.evolution);
     const y1 = toSvgY(from.visibility);
     const end = trimLineEnd(
@@ -196,7 +205,7 @@ export function renderMapSVG(map: WardleyMap, options: SvgExportOptions = {}): s
     );
     out.push(
       `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(end.x)}" y2="${n(end.y)}" ` +
-        `stroke="${c.subtle}" stroke-width="2"${dash} marker-end="url(#dep-arrow)"/>`,
+        `stroke="${c.subtle}" stroke-width="2"${extra}/>`,
     );
     if (dep.label) {
       const mx = (toSvgX(from.evolution) + toSvgX(to.evolution)) / 2;
@@ -236,29 +245,46 @@ export function renderMapSVG(map: WardleyMap, options: SvgExportOptions = {}): s
   return out.join('\n') + '\n';
 }
 
+/** Resolve a mark's fill role to a concrete colour (or the hatch pattern). */
+function markFill(role: MarkFill | undefined, c: Record<string, string>): string {
+  switch (role) {
+    case 'surface':
+      return c.fill!;
+    case 'ink':
+      return c.stroke!;
+    case 'build':
+      return SOURCING_FILL.build;
+    case 'buy':
+      return SOURCING_FILL.buy;
+    case 'outsource':
+      return SOURCING_FILL.outsource;
+    case 'hatch':
+      return `url(#${HATCH_ID})`;
+    case 'none':
+    case undefined:
+      return 'none';
+  }
+}
+
+function renderPrim(p: MarkPrim, c: Record<string, string>): string {
+  const fill = markFill(p.fill, c);
+  const stroke = p.stroke === false ? '' : ` stroke="${c.stroke}" stroke-width="${p.strokeWidth ?? 2}"`;
+  switch (p.shape) {
+    case 'circle':
+      return `<circle cx="${n(p.cx!)}" cy="${n(p.cy!)}" r="${n(p.r!)}" fill="${fill}"${stroke}/>`;
+    case 'rect':
+      return `<rect x="${n(p.x!)}" y="${n(p.y!)}" width="${n(p.w!)}" height="${n(p.h!)}"${p.rx !== undefined ? ` rx="${p.rx}"` : ''} fill="${fill}"${stroke}/>`;
+    case 'polygon':
+      return `<polygon points="${(p.pts ?? []).map(([x, y]) => `${n(x)},${n(y)}`).join(' ')}" fill="${fill}"${stroke}/>`;
+    case 'line':
+      return `<line x1="${n(p.x1!)}" y1="${n(p.y1!)}" x2="${n(p.x2!)}" y2="${n(p.y2!)}" fill="none"${stroke}/>`;
+  }
+}
+
 function renderElement(el: MapElement, c: Record<string, string>): string {
   const x = toSvgX(el.evolution);
   const y = toSvgY(el.visibility);
-  const parts: string[] = [];
-  if (el.inertia) {
-    parts.push(
-      `<circle cx="${n(x)}" cy="${n(y)}" r="${ELEMENT_RADIUS + 4}" fill="none" stroke="${c.warning}" stroke-width="2" stroke-dasharray="3 2"/>`,
-    );
-  }
-  if (el.kind === 'anchor') {
-    const h = ANCHOR_HALF;
-    parts.push(
-      `<polygon points="${n(x)},${n(y - h)} ${n(x + h)},${n(y)} ${n(x)},${n(y + h)} ${n(x - h)},${n(y)}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2"/>`,
-    );
-  } else if (el.kind === 'submap') {
-    parts.push(
-      `<rect x="${n(x - ELEMENT_RADIUS)}" y="${n(y - ELEMENT_RADIUS)}" width="${ELEMENT_RADIUS * 2}" height="${ELEMENT_RADIUS * 2}" rx="3" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2"/>`,
-    );
-  } else {
-    parts.push(
-      `<circle cx="${n(x)}" cy="${n(y)}" r="${ELEMENT_RADIUS}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2"/>`,
-    );
-  }
+  const parts = elementMarks(el, x, y).map((p) => renderPrim(p, c));
   const labelY = y + (el.kind === 'anchor' ? ANCHOR_HALF : ELEMENT_RADIUS) + 18;
   parts.push(
     `<text x="${n(x + (el.labelOffset?.x ?? 0))}" y="${n(labelY + (el.labelOffset?.y ?? 0))}" font-size="14" fill="${c.label}" text-anchor="middle">${escapeXml(el.name)}</text>`,

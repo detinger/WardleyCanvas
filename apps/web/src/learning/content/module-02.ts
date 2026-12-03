@@ -41,9 +41,13 @@ Visibility is a judgment call, not a measurement. Two people mapping the same sy
 
 A first map is not a complete system diagram. Three to eight components with clear dependencies is often more useful than a detailed inventory. You can always add components as questions arise.
 
-### The dependency arrow means "depends on"
+### A dependency line means "depends on"
 
-An arrow from A → B means **A depends on B**. If B disappeared, A could not function. This is the direction of the arrow, even though value flows in the opposite direction (upward toward the user).
+Writing \`A->B\` means **A depends on B**: if B disappeared, A could not function. Wardley maps draw this as a plain **line, not an arrow** — you read the direction from position, since the higher, more visible component needs the one below it. Value flows the opposite way, upward toward the user.
+
+### Kinds of node
+
+Most nodes are plain components, but the notation has a small vocabulary for what a thing *is*, each with its own mark: a **market** of competing providers, an open **ecosystem** of contributors, a **submap** that expands into its own map, and **sourcing** shades for whether you *build*, *buy* or *outsource* a component. The [Reference](/reference) shows each mark; you set them from the inspector or by dragging the matching construct from the palette.
 `,
 
   examples: [

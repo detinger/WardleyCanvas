@@ -1,32 +1,47 @@
-import {
-  Anchor,
-  Circle,
-  GripVertical,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Square,
-  StickyNote,
-} from 'lucide-react';
+import { GripVertical, PanelLeftClose, PanelLeftOpen, StickyNote } from 'lucide-react';
 import { type DragEvent, type ReactNode } from 'react';
 import { type Id, type WardleyMap } from '@wardley-canvas/core/domain/types';
-import { PALETTE_MIME, type PaletteKind } from '../canvas/palette-dnd';
+import { PALETTE_ITEMS, PALETTE_MIME, type PaletteItem } from '../canvas/palette-dnd';
+import { ElementGlyph } from '../canvas/nodes';
 import { ResizeHandle } from './ResizeHandle';
 
-const PALETTE: { kind: PaletteKind; label: string; hint: string; icon: ReactNode }[] = [
-  { kind: 'anchor', label: 'Anchor', hint: 'User or stakeholder', icon: <Anchor size={15} /> },
-  {
-    kind: 'component',
-    label: 'Component',
-    hint: 'Capability or activity',
-    icon: <Circle size={15} />,
-  },
-  { kind: 'submap', label: 'Submap', hint: 'Links to another map', icon: <Square size={15} /> },
-  { kind: 'note', label: 'Note', hint: 'Free-text annotation', icon: <StickyNote size={15} /> },
-];
+/** A component with a pipeline box beneath it. */
+function PipelineGlyph() {
+  return (
+    <svg width={18} height={18} viewBox="0 0 34 34" overflow="visible" aria-hidden="true">
+      <circle
+        cx={17}
+        cy={11}
+        r={6}
+        style={{ fill: 'var(--wardley-fill)', stroke: 'var(--wardley-stroke)', strokeWidth: 2 }}
+      />
+      <rect
+        x={5}
+        y={20}
+        width={24}
+        height={9}
+        rx={3}
+        style={{
+          fill: 'var(--primary-soft)',
+          stroke: 'var(--primary)',
+          strokeWidth: 1.5,
+          strokeDasharray: '3 2',
+        }}
+      />
+    </svg>
+  );
+}
 
-/** Start a palette drag: the canvas reads the kind on drop and places it under the pointer */
-function startPaletteDrag(e: DragEvent, kind: PaletteKind) {
-  e.dataTransfer.setData(PALETTE_MIME, kind);
+/** The icon for a palette item: the actual element mark, a pipeline box, or a note glyph. */
+function itemIcon(item: PaletteItem): ReactNode {
+  if (item.pipeline) return <PipelineGlyph />;
+  if (item.note || !item.preset) return <StickyNote size={15} />;
+  return <ElementGlyph element={item.preset} size={18} />;
+}
+
+/** Start a palette drag: the canvas reads the item id on drop and places it under the pointer */
+function startPaletteDrag(e: DragEvent, id: string) {
+  e.dataTransfer.setData(PALETTE_MIME, id);
   e.dataTransfer.effectAllowed = 'copy';
 }
 
@@ -39,8 +54,8 @@ export interface OutlinePaneProps {
   map: WardleyMap;
   selectedIds: Id[];
   onSelect: (id: Id) => void;
-  /** Add an item without a pointer (click or Enter on a palette entry) */
-  onAdd: (kind: PaletteKind) => void;
+  /** Add an item without a pointer (click or Enter on a palette entry), by item id */
+  onAdd: (itemId: string) => void;
   collapsed: boolean;
   onToggle: () => void;
   onResize: (deltaX: number) => void;
@@ -74,18 +89,18 @@ export function OutlinePane({
         </button>
         {/* The palette stays usable while the pane is collapsed: drag an icon onto the map */}
         <ul className="pane-rail__palette" aria-label="Add to map">
-          {PALETTE.map((p) => (
-            <li key={p.kind}>
+          {PALETTE_ITEMS.map((item) => (
+            <li key={item.id}>
               <button
                 type="button"
                 className="pane-icon-btn pane-rail__palette-item"
                 draggable
-                onDragStart={(e) => startPaletteDrag(e, p.kind)}
-                onClick={() => onAdd(p.kind)}
-                aria-label={`Add ${p.label.toLowerCase()}`}
-                title={`${p.label}: drag onto the map, or click to add`}
+                onDragStart={(e) => startPaletteDrag(e, item.id)}
+                onClick={() => onAdd(item.id)}
+                aria-label={`Add ${item.label.toLowerCase()} — ${item.hint}`}
+                title={`${item.label} — ${item.hint}. Drag onto the map, or click to add.`}
               >
-                {p.icon}
+                {itemIcon(item)}
               </button>
             </li>
           ))}
@@ -121,24 +136,24 @@ export function OutlinePane({
             Add to map
           </h3>
           <ul className="palette">
-            {PALETTE.map((p) => (
-              <li key={p.kind}>
+            {PALETTE_ITEMS.map((item) => (
+              <li key={item.id}>
                 <button
                   type="button"
                   className="palette__item"
                   draggable
-                  onDragStart={(e) => startPaletteDrag(e, p.kind)}
-                  onClick={() => onAdd(p.kind)}
-                  aria-label={`Add ${p.label.toLowerCase()}`}
+                  onDragStart={(e) => startPaletteDrag(e, item.id)}
+                  onClick={() => onAdd(item.id)}
+                  aria-label={`Add ${item.label.toLowerCase()}`}
                   title="Drag onto the map, or click to add"
                 >
                   <GripVertical size={14} className="palette__grip" aria-hidden="true" />
                   <span className="palette__icon" aria-hidden="true">
-                    {p.icon}
+                    {itemIcon(item)}
                   </span>
                   <span className="palette__text">
-                    <span className="palette__label">{p.label}</span>
-                    <span className="palette__hint">{p.hint}</span>
+                    <span className="palette__label">{item.label}</span>
+                    <span className="palette__hint">{item.hint}</span>
                   </span>
                 </button>
               </li>

@@ -250,8 +250,7 @@ export function owmLossReport(map: WardleyMap): string[] {
   if (evidenced)
     notes.push(`evidence links on ${evidenced} component${evidenced === 1 ? '' : 's'}`);
   const ecosystems = count((e) => e.kind === 'ecosystem');
-  if (ecosystems)
-    notes.push(`${ecosystems} ecosystem${ecosystems === 1 ? '' : 's'} (exported as components)`);
+  if (ecosystems) notes.push(`${ecosystems} ecosystem${ecosystems === 1 ? '' : 's'}`);
   const rationale = map.evolutions.filter((e) => e.rationale || e.sourcing).length;
   if (rationale)
     notes.push(`rationale/sourcing on ${rationale} evolve arrow${rationale === 1 ? '' : 's'}`);

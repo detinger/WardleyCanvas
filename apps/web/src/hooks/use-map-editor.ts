@@ -155,6 +155,10 @@ function setCoords(
   evolution: Normalized,
   visibility: Normalized,
 ): WardleyMap {
+  const current = map.elements.find((el) => el.id === id);
+  // A pipeline box is drawn under its parent; when the parent moves horizontally, slide the box's
+  // evolution range by the same amount so it stays beneath the parent (it already follows vertically).
+  const dx = current ? clampNormalized(evolution) - current.evolution : 0;
   return {
     ...map,
     elements: map.elements.map((el) =>
@@ -162,6 +166,18 @@ function setCoords(
         ? { ...el, evolution: clampNormalized(evolution), visibility: clampNormalized(visibility) }
         : el,
     ),
+    pipelines:
+      dx === 0
+        ? map.pipelines
+        : map.pipelines.map((p) =>
+            p.parentElementId === id
+              ? {
+                  ...p,
+                  startEvolution: clampNormalized(p.startEvolution + dx),
+                  endEvolution: clampNormalized(p.endEvolution + dx),
+                }
+              : p,
+          ),
   };
 }
 
@@ -463,12 +479,20 @@ export function useMapEditor(
   }, []);
 
   const addElement = useCallback(
-    (kind: MapElement['kind'], name: string, evolution: Normalized, visibility: Normalized) => {
+    (
+      kind: MapElement['kind'],
+      name: string,
+      evolution: Normalized,
+      visibility: Normalized,
+      /** Preset extras (sourcing, inertia, componentType); only defined keys should be passed. */
+      extra: Partial<MapElement> = {},
+    ) => {
       const el: MapElement = {
         id: generateId('el'),
         kind,
         name,
         componentType: 'unspecified',
+        ...extra,
         evolution: clampNormalized(evolution),
         visibility: clampNormalized(visibility),
       };

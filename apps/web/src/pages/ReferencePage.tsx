@@ -44,7 +44,7 @@ const NOTATION: [string, string, string][] = [
   [
     'Dependency',
     'Tea Cup->Tea',
-    '“A depends on B”: A needs B in order to work. Read the arrow towards the thing depended on.',
+    '“A depends on B”: A needs B in order to work. Drawn as a plain line — read the direction from position: the higher, more visible component needs the one below it.',
   ],
   [
     'Flow',
@@ -59,18 +59,32 @@ const NOTATION: [string, string, string][] = [
   [
     'Inertia',
     'inertia Kettle',
-    'Resistance to change within the organisation, such as sunk investment or skills.',
+    'Resistance to change, such as sunk investment or skills. Drawn as a barrier bar on the component’s evolving edge.',
   ],
-  ['Sourcing', 'build Kettle / buy Tea / outsource Power', 'How a component is obtained.'],
+  [
+    'Sourcing',
+    'build Kettle / buy Tea / outsource Power',
+    'How a component is obtained. Shown as a shade: build is light, buy mid-grey, outsource dark.',
+  ],
   [
     'Pipeline',
     'pipeline Kettle [0.3, 0.7]',
-    'A family of related components spanning a range of evolution.',
+    'A family of related components spanning a range of evolution, drawn as a box beneath the parent.',
   ],
   [
-    'Market / submap',
+    'Market',
     'market Tea Market [0.5, 0.7]',
-    'A market, or a component that is itself described by another map.',
+    'Many competing providers of a thing, drawn as three linked nodes.',
+  ],
+  [
+    'Ecosystem',
+    'ecosystem Partner Ecosystem [0.5, 0.55]',
+    'An open set of contributors building around you, drawn as a hatched ring.',
+  ],
+  [
+    'Submap',
+    'submap Supply Chain [0.5, 0.6]',
+    'A component that is itself described by another map, drawn as a square.',
   ],
   [
     'Note / annotation',
@@ -104,7 +118,7 @@ const ANATOMY_LEGEND: [string, string][] = [
   ['Up–down:', 'visibility to the user, from visible to invisible.'],
   ['Left–right:', 'evolution, from genesis to commodity.'],
   ['Dashed arrow:', 'an expected movement (the kettle becoming electric).'],
-  ['Dashed ring:', 'inertia — resistance to that movement.'],
+  ['Barrier bar:', 'inertia — resistance to that movement.'],
 ];
 
 const SECTIONS: ReferenceSection[] = [

@@ -22,12 +22,15 @@ import {
   type ElementFlowNode,
   FRAME_PAD,
   type FrameFlowNode,
+  LabelEditContext,
   LabelMoveContext,
+  MarkDefs,
+  PipelineEditContext,
   type NoteFlowNode,
   nodeTypes,
   shapeRadius,
 } from './nodes';
-import { isPaletteKind, PALETTE_MIME, type PaletteKind } from './palette-dnd';
+import { PALETTE_MIME, paletteItemById } from './palette-dnd';
 import './canvas.css';
 
 type FlowNode = ElementFlowNode | NoteFlowNode | FrameFlowNode;
@@ -58,7 +61,12 @@ export interface WardleyFlowProps {
   onLinkToNew: (fromId: Id, evolution: Normalized, visibility: Normalized) => void;
   /** A label was dragged to a new offset from its default position (null: reset) */
   onLabelMove: (id: Id, offset: { x: number; y: number } | null) => void;
-  onPaletteDrop: (kind: PaletteKind, evolution: Normalized, visibility: Normalized) => void;
+  /** A label was renamed inline (double-click on the canvas) */
+  onLabelRename: (id: Id, name: string) => void;
+  /** A pipeline box was dragged or resized to a new evolution span */
+  onPipelineResize: (id: Id, start: Normalized, end: Normalized) => void;
+  /** A palette item (by id) dropped at a point on the map */
+  onPaletteDrop: (itemId: string, evolution: Normalized, visibility: Normalized) => void;
   onFitRequested?: (fn: () => void) => void;
   onZoomInRequested?: (fn: () => void) => void;
   onZoomOutRequested?: (fn: () => void) => void;
@@ -94,6 +102,8 @@ export function WardleyFlow({
   onLinkCreate,
   onLinkToNew,
   onLabelMove,
+  onLabelRename,
+  onPipelineResize,
   onPaletteDrop,
   onFitRequested,
   onZoomInRequested,
@@ -356,6 +366,9 @@ export function WardleyFlow({
       aria-roledescription="map canvas"
     >
       <DependencyMarkers />
+      <MarkDefs />
+      <PipelineEditContext.Provider value={onPipelineResize}>
+      <LabelEditContext.Provider value={onLabelRename}>
       <LabelMoveContext.Provider value={onLabelMove}>
         <ReactFlow<FlowNode, DependencyFlowEdge>
           nodes={nodes}
@@ -387,11 +400,11 @@ export function WardleyFlow({
             e.dataTransfer.dropEffect = 'copy';
           }}
           onDrop={(e) => {
-            const kind = e.dataTransfer.getData(PALETTE_MIME);
-            if (!isPaletteKind(kind)) return;
+            const itemId = e.dataTransfer.getData(PALETTE_MIME);
+            if (!paletteItemById(itemId)) return;
             e.preventDefault();
             const { ev, vis } = toMap(e.clientX, e.clientY);
-            onPaletteDrop(kind, ev, vis);
+            onPaletteDrop(itemId, ev, vis);
           }}
           connectionMode={ConnectionMode.Loose}
           connectionRadius={28}
@@ -428,6 +441,8 @@ export function WardleyFlow({
           }}
         />
       </LabelMoveContext.Provider>
+      </LabelEditContext.Provider>
+      </PipelineEditContext.Provider>
     </div>
   );
 }

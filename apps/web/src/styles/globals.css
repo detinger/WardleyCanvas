@@ -110,6 +110,11 @@
 
 /* Shared across all themes */
 :root {
+  /* Sourcing shades — fixed across themes so "build/buy/outsource" read consistently */
+  --wardley-build: #d9d9d9;
+  --wardley-buy: #9a9a9a;
+  --wardley-outsource: #4a4a4a;
+
   --status-good: #0ca30c;
   --status-warning: #fab219;
   --status-serious: #ec835a;

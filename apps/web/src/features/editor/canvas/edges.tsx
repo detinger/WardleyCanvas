@@ -14,9 +14,10 @@ export interface DependencyEdgeData extends Record<string, unknown> {
 export type DependencyFlowEdge = Edge<DependencyEdgeData, 'dependency'>;
 
 /**
- * A straight line from the dependent element to the element it depends on (A depends on B: the
- * arrow points at B), centre to centre and trimmed at the target, exactly as the SVG export
- * draws it. React Flow's handle positions are ignored on purpose.
+ * A straight line from the dependent element to the element it depends on, centre to centre and
+ * trimmed at the target, exactly as the SVG export draws it. Dependencies are plain lines (Wardley
+ * convention — direction is read from position); only a flow carries an arrowhead to show which way
+ * value moves. React Flow's handle positions are ignored on purpose.
  */
 export const DependencyEdge = memo(function DependencyEdge({
   id,
@@ -25,6 +26,7 @@ export const DependencyEdge = memo(function DependencyEdge({
 }: EdgeProps<DependencyFlowEdge>) {
   if (!data) return null;
   const { from, to, dependency: dep } = data;
+  const isFlow = dep.kind === 'flow';
   const end = trimLineEnd(from.x, from.y, to.x, to.y, data.targetInset + 3);
   const path = `M ${from.x},${from.y} L ${end.x},${end.y}`;
   return (
@@ -32,8 +34,10 @@ export const DependencyEdge = memo(function DependencyEdge({
       <BaseEdge
         id={id}
         path={path}
-        className={`wc-dependency${dep.kind === 'flow' ? ' wc-dependency--flow' : ''}`}
-        markerEnd={selected ? 'url(#wc-dep-arrow-selected)' : 'url(#wc-dep-arrow)'}
+        className={`wc-dependency${isFlow ? ' wc-dependency--flow' : ''}`}
+        markerEnd={
+          isFlow ? (selected ? 'url(#wc-dep-arrow-selected)' : 'url(#wc-dep-arrow)') : undefined
+        }
         interactionWidth={16}
       />
       {dep.label && (

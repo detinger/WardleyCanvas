@@ -36,13 +36,15 @@ At the bottom of the sidebar, one icon button switches the theme (system → lig
 The editor is laid out in three columns:
 
 - **Left pane: palette and outline.**
-  - **Add to map**: Anchor, Component, Submap and Note. Drag one onto the canvas to place it there, or click it to add it at a default position.
+  - **Add to map**: a palette of constructs — Anchor, Component, Market, Ecosystem, Build, Buy, Outsource, Inertia, Pipeline, Submap and Note — each shown with the mark it places. Drag one onto the canvas, or click it to add at a default position. Build/Buy/Outsource and Inertia are components with a sourcing shade or barrier bar; dropping a Pipeline adds a component with a pipeline box.
   - **Outline**: every element and its dependencies, synchronised with the selection, so the map can be read and navigated without the canvas.
-  - When the pane is collapsed, the four palette icons stay on its rail and can still be dragged onto the canvas or clicked. On screens narrower than 820px the rail hides them.
+  - When the pane is collapsed, the palette icons stay on its rail and can still be dragged or clicked; hovering an icon says what the construct is. On screens narrower than 820px the rail hides them.
 - **Canvas** (React Flow): the value chain (visibility, top to bottom) against evolution (Genesis → Custom-built → Product → Commodity, left to right).
   - Pan, zoom and fit.
   - Click, Shift-click and lasso to select; drag elements to move them.
-  - Drag from the dot under an element to the element it depends on to create a dependency.
+  - Drag from the dot under an element to the element it depends on to create a dependency. Dependencies are plain lines — direction is read from position, the Wardley convention — while flows and evolution movements carry arrows.
+  - Double-click a label to rename it inline (Enter saves, Shift+Enter adds a line, Escape cancels). Drag a label to move it; Alt+double-click resets its position.
+  - A pipeline box can be dragged to move it or resized by its edges; moving its parent component carries the box along.
 - **Right pane: inspector.**
   - Tabs: **Details**, **Connections**, **Evolution**, **Evidence**, **Analysis** (Summary, Climate, Doctrine, Gameplay) and **Validation**.
   - With nothing selected, it shows the map's details: title, purpose and notes.
@@ -63,7 +65,7 @@ Both side panes collapse to a rail and can be resized by dragging their inner ed
 
 **Text editing.** Source and Split modes edit the map as [OnlineWardleyMaps](https://docs.onlinewardleymaps.com/docs/dsl-reference/) (OWM) text, kept in sync with the canvas.
 
-- Supported: `title`, `anchor`, `component`, `market`, `submap`, dependencies (`A->B`, with optional `; label`), flows, `evolve`, `inertia`, sourcing (`build` / `buy` / `outsource`), `note`, numbered annotations and `pipeline`.
+- Supported: `title`, `anchor`, `component`, `market`, `ecosystem`, `submap`, dependencies (`A->B`, with optional `; label`), flows, `evolve`, `inertia`, sourcing (`build` / `buy` / `outsource`), `note`, numbered annotations and `pipeline`.
 - `style` and `size` are accepted and ignored.
 - An invalid line is reported with its line number and never wipes the rendered map.
 

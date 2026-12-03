@@ -47,22 +47,6 @@
   stroke-width: 2.5;
   stroke-dasharray: 5 4;
 }
-.map-preview__el {
-  fill: var(--wardley-fill);
-  stroke: var(--wardley-stroke);
-  stroke-width: 3;
-}
-.map-preview__el--hl {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-  stroke-width: 4;
-}
-.map-preview__inertia {
-  fill: none;
-  stroke: var(--warning);
-  stroke-width: 3;
-  stroke-dasharray: 6 4;
-}
 .map-preview__label {
   font-size: 26px;
   fill: var(--wardley-label);
@@ -96,16 +80,9 @@
 .map-preview--compact .map-preview__evolve {
   stroke-width: 6;
 }
-.map-preview--compact .map-preview__inertia,
-.map-preview--compact .map-preview__ghost {
-  stroke-width: 6;
-}
-.map-preview--compact .map-preview__el,
+.map-preview--compact .map-preview__ghost,
 .map-preview--compact .map-preview__axis {
   stroke-width: 6;
-}
-.map-preview--compact .map-preview__el--hl {
-  stroke-width: 8;
 }
 
 /* Card-sized thumbnails (Home, Learning path): smaller marks than the tiniest sketches */
@@ -121,12 +98,7 @@
 }
 .map-preview--compact-sm .map-preview__dep,
 .map-preview--compact-sm .map-preview__evolve,
-.map-preview--compact-sm .map-preview__inertia,
 .map-preview--compact-sm .map-preview__ghost,
-.map-preview--compact-sm .map-preview__el,
 .map-preview--compact-sm .map-preview__axis {
   stroke-width: 3.5;
-}
-.map-preview--compact-sm .map-preview__el--hl {
-  stroke-width: 5;
 }

@@ -83,6 +83,7 @@ const RE_NOTE = /^note\s+(.+?)\s*\[([^\]]+)\]$/i;
 const RE_ANNOTATION = /^annotation\s+(\d+)\s+\[([^\]]+)\]\s+(.+)$/i;
 const RE_PIPELINE = /^pipeline\s+(.+?)\s*\[([^\]]+)\]$/i;
 const RE_MARKET = /^market\s+(.+?)\s*\[([^\]]+)\]$/i;
+const RE_ECOSYSTEM = /^ecosystem\s+(.+?)\s*\[([^\]]+)\]$/i;
 const RE_SUBMAP = /^submap\s+(.+?)\s*\[([^\]]+)\](?:\s+url\s*\[([^\]]+)\])?$/i;
 
 /** Only absolute http(s) URLs survive import; anything else (javascript:, data:, …) is dropped. */
@@ -234,6 +235,25 @@ export function parseOWM(source: string, existingId?: Id): OWMParseResult {
       const el: MapElement = {
         id: generateId('el'),
         kind: 'market',
+        name,
+        componentType: 'unspecified',
+        visibility: coords[0],
+        evolution: coords[1],
+      };
+      elementsByName.set(name, el);
+      elements.push(el);
+      continue;
+    }
+
+    // ecosystem
+    m = RE_ECOSYSTEM.exec(raw);
+    if (m) {
+      const name = m[1]!.trim();
+      const coords = parseCoords(m[2]!, diags, lineNum);
+      if (!coords) continue;
+      const el: MapElement = {
+        id: generateId('el'),
+        kind: 'ecosystem',
         name,
         componentType: 'unspecified',
         visibility: coords[0],
@@ -575,9 +595,16 @@ export function serializeOWM(map: WardleyMap): string {
     lines.push('');
   }
 
-  // Components / markets / submaps
+  // Components / markets / ecosystems / submaps
   for (const el of others) {
-    const kw = el.kind === 'market' ? 'market' : el.kind === 'submap' ? 'submap' : 'component';
+    const kw =
+      el.kind === 'market'
+        ? 'market'
+        : el.kind === 'ecosystem'
+          ? 'ecosystem'
+          : el.kind === 'submap'
+            ? 'submap'
+            : 'component';
     let line = `${kw} ${escapeName(el.name)} [${fmtCoord(el.visibility)}, ${fmtCoord(el.evolution)}]`;
     if (el.labelOffset)
       line += ` label [${fmtCoord(el.labelOffset.x)}, ${fmtCoord(el.labelOffset.y)}]`;
