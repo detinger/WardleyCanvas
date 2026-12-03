@@ -4,7 +4,8 @@ Wardley Canvas is a local-first workspace for learning, editing, analyzing, and 
 
 ## What it includes
 
-- SVG visual editor with normalized coordinates, pan/zoom/fit, multi-select, keyboard editing, undo/redo, and an accessible map outline.
+- React Flow visual editor with normalized coordinates, pan/zoom/fit, multi-select and lasso, drag-to-connect dependencies, keyboard editing, and undo/redo.
+- Collapsible, resizable side panes (as in SEM Lab): outline and drag-and-drop palette on the left, inspector on the right; their state is remembered per browser.
 - Synchronized visual, source, and split editing for the supported OnlineWardleyMaps syntax.
 - Draft recovery, immutable committed versions, migration of legacy browser data, and full local-data backup/deletion controls.
 - Native JSON and OWM import/export, plus SVG, PNG, and printable PDF export with diagnostics and loss reporting.
@@ -36,7 +37,12 @@ All user maps and learning progress stay in the current browser’s `localStorag
 
 ## Development
 
-Requirements: Node.js 20.9 or newer and npm.
+Requirements: Node.js 22 or newer (`.nvmrc` pins 26) and npm. The repository is an npm-workspaces monorepo:
+
+| Workspace | Contents |
+| --- | --- |
+| `apps/web` (`@wardley-canvas/web`) | Vite + React 19 single-page app: routes, editor, panes, learning, export |
+| `packages/core` (`@wardley-canvas/core`) | Framework-free TypeScript: map domain, validation, migration, OWM parser, analysis catalogs, scenario delta engine, shared test fixtures |
 
 ```sh
 npm ci
@@ -44,41 +50,44 @@ npm run dev
 ```
 
 The development server listens on <http://localhost:9002>.
-If that port is already occupied, stop the existing process or run `npm run dev -- -p 9004`.
 
-Useful checks:
+Checks (each runs in every workspace):
 
 ```sh
-npm audit --audit-level=moderate
-npm run check
-npm test
 npm run typecheck
+npm run lint
+npm run format:check
+npm test
 npm run build
-npm run test:e2e
-npm run test:performance
-npm run test:visual
+npm run check            # typecheck + lint + test + build
 ```
 
-The Playwright npm lifecycle builds and starts an isolated production server on port 9003 using `.next-e2e`, so it can run alongside `npm run dev`.
+Browser tests live in `apps/web/e2e` (install browsers once with `npx playwright install`):
+
+```sh
+npm run e2e --workspace @wardley-canvas/web
+npm run test:performance --workspace @wardley-canvas/web
+npm run test:visual --workspace @wardley-canvas/web
+```
+
+Playwright builds the app and serves it with `vite preview` on port 9003, so it can run alongside `npm run dev`.
 
 ## Deployment
 
-No environment variables, database, Firebase SDK, or external API are required. Build and start a production instance with:
+Wardley Canvas is a static site: no server, environment variables, database or external API. `netlify.toml` builds `apps/web` and publishes `apps/web/dist`, with an SPA fallback so deep links such as `/maps/<id>` reload correctly. Any static host works if it rewrites unknown paths to `index.html`.
 
 ```sh
 npm ci
 npm run check
-npm start
+# output: apps/web/dist
 ```
-
-Run `npm run test:e2e` for the complete Chromium, Firefox, WebKit, accessibility, performance, and visual release gate. The repository includes `apphosting.yaml` for Firebase App Hosting, while any platform that supports a standard Next.js 16 application and Node.js 20.9+ can host it.
 
 The application is browser-local. Each browser profile keeps its own maps and learning progress in `localStorage`; deployments do not provide accounts, synchronization, or server-side persistence.
 
 ## Architecture
 
-- Next.js App Router, React, and TypeScript
-- SVG renderer with independent domain geometry and deterministic export
+- Vite, React 19, React Router 7 and TypeScript (strict), with the same tooling as SEM Lab (ESLint flat config, Prettier, Vitest, Playwright)
+- React Flow (`@xyflow/react`) canvas over the map plane used by export (x = evolution × 1000, y = (1 − visibility) × 600); deterministic SVG/PNG/PDF export is independent of the canvas
 - Pure domain commands, validation, parsers, scenario rules, and analysis summaries
 - Browser-local persistence with sequential legacy migration and recoverable backups
 - Vitest for domain/integration tests and a Chromium/WebKit/Firefox Playwright + axe-core release matrix

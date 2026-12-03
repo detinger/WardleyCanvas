@@ -1,0 +1,239 @@
+/* Wardley map canvas on React Flow. Colours come from the design tokens (light and dark). */
+
+.wc-canvas {
+  position: absolute;
+  inset: 0;
+  background: var(--canvas-bg);
+  --xy-background-color: var(--canvas-bg);
+  --xy-selection-background-color: color-mix(in srgb, var(--primary) 10%, transparent);
+  --xy-selection-border: 1px dashed var(--primary);
+}
+.wc-canvas .react-flow {
+  background: var(--canvas-bg);
+}
+.wc-canvas[data-tool='add-anchor'] .react-flow__pane,
+.wc-canvas[data-tool='add-component'] .react-flow__pane {
+  cursor: crosshair;
+}
+.wc-canvas[data-tool='add-dependency'] .react-flow__node-element {
+  cursor: pointer;
+}
+.wc-markers {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* ---------------------------------------------------------------- frame (axes) */
+.react-flow__node.wc-frame-node {
+  pointer-events: none !important;
+  cursor: default;
+}
+.wc-frame {
+  display: block;
+  overflow: visible;
+  font-family: var(--font-sans);
+}
+.wc-axis {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.wc-stage-line {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+.wc-axis-label {
+  font-size: 11px;
+  fill: var(--text-subtle);
+  user-select: none;
+}
+.wc-pipeline {
+  fill: var(--primary-soft);
+  stroke: var(--primary);
+  stroke-width: 1;
+  stroke-dasharray: 4 2;
+  opacity: 0.6;
+}
+.wc-evolve {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  opacity: 0.8;
+}
+.wc-evolve-arrow {
+  fill: var(--accent);
+}
+.wc-evolve-label {
+  font-size: 10px;
+  fill: var(--accent);
+}
+
+/* ---------------------------------------------------------------- elements */
+.react-flow__node-element {
+  border-radius: 50%;
+}
+/* React Flow's stylesheet removes the focus outline (.react-flow__node.selectable:focus-visible);
+   keyboard focus must stay visible (Section 15.1), also in forced-colors mode. */
+.wc-canvas .react-flow__node.selectable:focus-visible,
+.wc-canvas .react-flow__edge:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .wc-canvas .react-flow__node.selectable:focus-visible,
+  .wc-canvas .react-flow__edge:focus-visible {
+    outline-color: CanvasText;
+  }
+}
+.wc-element {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.wc-element svg {
+  display: block;
+  overflow: visible;
+}
+.wc-element__shape {
+  fill: var(--wardley-fill);
+  stroke: var(--wardley-stroke);
+  stroke-width: 1.5;
+}
+.wc-element[data-state='selected'] .wc-element__shape {
+  fill: var(--primary-soft);
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+.wc-element[data-state='link'] .wc-element__shape {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.wc-element__glow {
+  fill: transparent;
+  stroke: var(--primary);
+  stroke-width: 4;
+  stroke-opacity: 0.25;
+}
+.wc-element[data-state='link'] .wc-element__glow {
+  stroke: var(--accent);
+}
+.wc-element__inertia {
+  fill: none;
+  stroke: var(--warning);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.wc-element__attention {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.wc-element__label {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--wardley-label);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Source handle: a small dot under the element, shown on hover or selection. */
+.wc-handle.react-flow__handle {
+  width: 8px;
+  height: 8px;
+  bottom: -2px;
+  border: 1.5px solid var(--bg-elevated);
+  background: var(--primary);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.react-flow__node-element:hover .wc-handle,
+.react-flow__node-element.selected .wc-handle,
+.wc-canvas[data-tool='add-dependency'] .wc-handle {
+  opacity: 1;
+}
+/* Target handle: invisible and covering the node, so a connection can end anywhere on it. */
+.wc-handle-target.react-flow__handle {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+.react-flow__connection-path {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+}
+
+/* ---------------------------------------------------------------- dependencies */
+.react-flow__edge-path.wc-dependency {
+  stroke: var(--text-subtle);
+  stroke-width: 1.5;
+}
+.react-flow__edge-path.wc-dependency--flow {
+  stroke-dasharray: 5 3;
+}
+.react-flow__edge.selected .react-flow__edge-path.wc-dependency {
+  stroke: var(--primary);
+  stroke-width: 2;
+}
+.wc-dep-arrow {
+  fill: var(--text-subtle);
+}
+.wc-dep-arrow--selected {
+  fill: var(--primary);
+}
+.wc-dependency-label {
+  font-size: 10px;
+  fill: var(--text-muted);
+  pointer-events: none;
+}
+.react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke: var(--primary);
+}
+
+/* ---------------------------------------------------------------- notes */
+.wc-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.wc-note[data-selected] {
+  outline: 1.5px solid var(--primary);
+  background: var(--primary-soft);
+}
+.wc-note__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--info);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+}
+.wc-note__pin {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-subtle);
+  background: var(--bg-elevated);
+}

@@ -1,0 +1,339 @@
+/* Editor body: outline/palette · canvas · inspector, as in SEM Lab's modeler. The exact column
+   widths are set inline by EditorLayout (so the dividers can resize them and the rails shrink to
+   44px). */
+
+.editor-body {
+  /* --inspector-w is set inline from the remembered width; at ≤1100px the inspector narrows
+     to 340px (Section 4.5) unless the user dragged it narrower still. */
+  --inspector-col: var(--inspector-w, 420px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+.editor-canvas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--canvas-bg);
+}
+.editor-source {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.editor-source--split {
+  border-left: 1px solid var(--border);
+}
+
+/* ---------------------------------------------------------------- panes */
+.pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-elevated);
+}
+.pane--left {
+  border-right: 1px solid var(--border);
+}
+.pane--right {
+  /* An inset line instead of a border, so the inspector keeps the pane's full width. */
+  box-shadow: inset 1px 0 0 var(--border);
+}
+.pane__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.pane__header h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pane__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-size: 13px;
+}
+/* The inspector keeps its own tab bar and scrolling panel; it just fills the pane. */
+.pane--right .editor-inspector {
+  flex: 1;
+  width: auto;
+  min-height: 0;
+  border-left: 0;
+}
+
+.pane-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.pane-icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.pane-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* A collapsed pane shrinks to this rail: just the expand button and a vertical label. */
+.pane-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+  min-height: 0;
+}
+.pane-rail[data-side='left'] {
+  border-right: 1px solid var(--border);
+}
+.pane-rail[data-side='right'] {
+  border-left: 1px solid var(--border);
+}
+.pane-rail__label {
+  writing-mode: vertical-rl;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Drag (or arrow-key) this edge to resize the pane. It straddles the pane's inner border. */
+.pane-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  z-index: 6;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  cursor: col-resize;
+  touch-action: none;
+}
+.pane-resize[data-side='right'] {
+  right: -4px;
+}
+.pane-resize[data-side='left'] {
+  left: -4px;
+}
+.pane-resize:hover,
+.pane-resize:focus-visible {
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+  outline: none;
+}
+
+/* ---------------------------------------------------------------- palette + outline */
+.pane-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pane-section__title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.pane-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-subtle);
+}
+
+.palette {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.palette__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+  user-select: none;
+}
+.palette__item:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.palette__item:active {
+  cursor: grabbing;
+}
+.palette__item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.palette__grip {
+  flex: none;
+  color: var(--text-subtle);
+}
+.palette__icon {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+.palette__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.palette__label {
+  font-weight: 600;
+}
+.palette__hint {
+  font-size: 11px;
+  color: var(--text-subtle);
+}
+
+.outline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.outline__item {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.outline__item:hover {
+  background: var(--bg-hover);
+}
+.outline__item[aria-current='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.outline__name {
+  font-weight: 550;
+}
+.outline__meta {
+  display: block;
+  font-size: 11px;
+  color: var(--text-subtle);
+}
+.outline__deps {
+  margin: 2px 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.outline__dep {
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.outline__dep[aria-current='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+@media (max-width: 1100px) {
+  .editor-body {
+    --inspector-col: min(var(--inspector-w, 420px), 340px);
+  }
+}
+
+/* ---------------------------------------------------------------- responsive (≤820px) */
+/* Narrow: stack outline / canvas / inspector vertically (overriding the inline grid columns),
+   with the canvas taking the slack. */
+@media (max-width: 820px) {
+  .editor-body {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .editor-canvas {
+    flex: 1 0 auto;
+    min-height: 320px;
+  }
+  .pane,
+  .pane-rail,
+  .editor-source--split {
+    flex: 0 0 auto;
+    max-height: 45vh;
+  }
+  .pane-rail {
+    flex-direction: row;
+  }
+  .pane-rail__label {
+    writing-mode: horizontal-tb;
+  }
+  .pane--left,
+  .pane-rail[data-side='left'] {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .pane--right {
+    box-shadow: none;
+    border-top: 1px solid var(--border);
+  }
+  .pane-rail[data-side='right'],
+  .editor-source--split {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .pane-resize {
+    display: none;
+  }
+}

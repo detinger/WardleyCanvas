@@ -1,0 +1,17 @@
+# Prettier only reads ignore files from the directory it is started in, so workspace
+# scripts pass this file explicitly: --ignore-path ../../.prettierignore
+# Patterns are resolved relative to THIS file (the repository root).
+
+# build output and dependency trees
+node_modules/
+dist/
+coverage/
+.vite/
+playwright-report/
+test-results/
+package-lock.json
+
+# specifications and screenshots: never reformatted by tooling
+PLAN.md
+docs/
+apps/web/e2e/**/*-snapshots/

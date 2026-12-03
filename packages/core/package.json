@@ -1,0 +1,23 @@
+{
+  "name": "@wardley-canvas/core",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Wardley Canvas core: map domain model, validation, migration, OWM parser, analysis catalogs and the scenario delta engine. Framework-free TypeScript.",
+  "type": "module",
+  "exports": {
+    "./tests/*": "./tests/*.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format": "prettier --ignore-path ../../.prettierignore --write src tests package.json tsconfig.json",
+    "format:check": "prettier --ignore-path ../../.prettierignore --check src tests package.json tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "vitest": "5.1.0"
+  }
+}
